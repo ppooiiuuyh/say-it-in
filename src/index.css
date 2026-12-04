@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+/* 디자인 토큰: 색·폰트를 여기서 한 번에 조정 */
+@theme {
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe6ff;
+  --color-brand-500: #4f6bff;
+  --color-brand-600: #3d55e6;
+  --color-brand-700: #2f43b8;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-slate-50 font-sans text-slate-900 antialiased;
+  /* 모바일(Capacitor) 노치 영역 대비 */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
