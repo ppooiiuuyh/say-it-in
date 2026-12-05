@@ -154,80 +154,8 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
           </button>
         </div>
 
-        {/* 코치와 나눈 말: 높이를 정해 두고 그 안에서 스크롤한다 */}
-        {(thread.length > 0 || busy || error) && (
-          <div className="max-h-[30dvh] min-h-0 shrink space-y-2 overflow-y-auto px-4 py-2.5">
-            {thread.map((m, i) => (
-              <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex flex-col items-start'}>
-                <div
-                  className={
-                    m.role === 'user'
-                      ? 'max-w-[85%] rounded-2xl rounded-br-md bg-slate-800 px-3 py-1.5 text-sm text-white'
-                      : 'max-w-[85%] rounded-2xl rounded-bl-md bg-brand-50 px-3 py-1.5 text-sm'
-                  }
-                >
-                  {m.content}
-                </div>
-                {m.revised && (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setDraft(m.revised!)}
-                    className="mt-1 flex max-w-[85%] cursor-pointer flex-wrap items-center gap-x-1 gap-y-2 rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-left text-sm transition hover:border-brand-500"
-                  >
-                    <div className="flex-1">
-                      <div className="font-medium">{m.revised}</div>
-                      <div className="text-xs text-brand-600">{t('sketch.applyRevised')}</div>
-                    </div>
-                    <SpeakButton settings={settings} session={session} text={m.revised!} />
-                    <Explain text={m.revised!} />
-                  </div>
-                )}
-              </div>
-            ))}
-            {busy && <div className="text-sm text-slate-400">{t('sketch.coachThinking')}</div>}
-            {error && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>}
-            <div ref={bottomRef} />
-          </div>
-        )}
-
-        <div className="space-y-2 border-t border-slate-100 px-4 pt-2.5 pb-3">
-          {/* 자주 하는 질문: 한 줄, 옆으로 밀어서 더 보기 */}
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
-            {quickQuestions.map((q) => (
-              <button
-                key={q}
-                disabled={busy}
-                onClick={() => ask(q)}
-                className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs whitespace-nowrap text-slate-600 hover:border-brand-500 disabled:opacity-40"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <input
-              value={question}
-              placeholder={t('sketch.askPlaceholder')}
-              onChange={(e) => setQuestion(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                  e.preventDefault()
-                  ask(question)
-                }
-              }}
-              className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
-            />
-            <button
-              onClick={() => ask(question)}
-              disabled={busy || !question.trim()}
-              className="shrink-0 rounded-xl bg-slate-800 px-3.5 text-sm font-semibold text-white disabled:opacity-40"
-            >
-              {t('sketch.ask')}
-            </button>
-          </div>
-
-          {/* 초안: 키보드 바로 위 */}
+        <div className="space-y-2 px-4 pt-2.5 pb-3">
+          {/* 초안: 상대 말 바로 아래 */}
           <div className="relative">
             <textarea
               ref={draftRef}
@@ -303,6 +231,83 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
             </button>
           </div>
           {micError && <p className="text-xs text-red-600">{micError}</p>}
+        </div>
+
+        {/* 코치: 주고받은 말(스크롤) + 팁 + 질문 */}
+        <div className="flex min-h-0 flex-col border-t border-slate-100 bg-slate-50/60">
+          {/* 코치와 나눈 말: 높이를 정해 두고 그 안에서 스크롤한다 */}
+          {(thread.length > 0 || busy || error) && (
+            <div className="max-h-[30dvh] min-h-0 shrink space-y-2 overflow-y-auto px-4 py-2.5">
+              {thread.map((m, i) => (
+                <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex flex-col items-start'}>
+                  <div
+                    className={
+                      m.role === 'user'
+                        ? 'max-w-[85%] rounded-2xl rounded-br-md bg-slate-800 px-3 py-1.5 text-sm text-white'
+                        : 'max-w-[85%] rounded-2xl rounded-bl-md bg-brand-50 px-3 py-1.5 text-sm'
+                    }
+                  >
+                    {m.content}
+                  </div>
+                  {m.revised && (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setDraft(m.revised!)}
+                      className="mt-1 flex max-w-[85%] cursor-pointer flex-wrap items-center gap-x-1 gap-y-2 rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-left text-sm transition hover:border-brand-500"
+                    >
+                      <div className="flex-1">
+                        <div className="font-medium">{m.revised}</div>
+                        <div className="text-xs text-brand-600">{t('sketch.applyRevised')}</div>
+                      </div>
+                      <SpeakButton settings={settings} session={session} text={m.revised!} />
+                      <Explain text={m.revised!} />
+                    </div>
+                  )}
+                </div>
+              ))}
+              {busy && <div className="text-sm text-slate-400">{t('sketch.coachThinking')}</div>}
+              {error && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>}
+              <div ref={bottomRef} />
+            </div>
+          )}
+
+          <div className="space-y-2 px-4 pt-2.5 pb-3">
+            {/* 자주 하는 질문: 한 줄, 옆으로 밀어서 더 보기 */}
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+              {quickQuestions.map((q) => (
+                <button
+                  key={q}
+                  disabled={busy}
+                  onClick={() => ask(q)}
+                  className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs whitespace-nowrap text-slate-600 hover:border-brand-500 disabled:opacity-40"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                value={question}
+                placeholder={t('sketch.askPlaceholder')}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault()
+                    ask(question)
+                  }
+                }}
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
+              />
+              <button
+                onClick={() => ask(question)}
+                disabled={busy || !question.trim()}
+                className="shrink-0 rounded-xl bg-slate-800 px-3.5 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                {t('sketch.ask')}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
