@@ -273,19 +273,6 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
           )}
 
           <div className="space-y-2 px-4 pt-2.5 pb-3">
-            {/* 자주 하는 질문: 한 줄, 옆으로 밀어서 더 보기 */}
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
-              {quickQuestions.map((q) => (
-                <button
-                  key={q}
-                  disabled={busy}
-                  onClick={() => ask(q)}
-                  className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs whitespace-nowrap text-slate-600 hover:border-brand-500 disabled:opacity-40"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
             <div className="flex gap-2">
               <input
                 value={question}
@@ -306,6 +293,19 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
               >
                 {t('sketch.ask')}
               </button>
+            </div>
+            {/* 질문 예시: 질문칸 바로 아래 한 줄, 옆으로 밀어서 더 보기 */}
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+              {quickQuestions.map((q) => (
+                <button
+                  key={q}
+                  disabled={busy}
+                  onClick={() => ask(q)}
+                  className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs whitespace-nowrap text-slate-600 hover:border-brand-500 disabled:opacity-40"
+                >
+                  {q}
+                </button>
+              ))}
             </div>
           </div>
         </div>
