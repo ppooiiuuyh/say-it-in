@@ -35,6 +35,11 @@ export const vi: Messages = {
   'account.subscribed': 'Pro',
   'account.free': 'Miễn phí',
 
+  'exit.hint': 'Nhấn quay lại lần nữa để thoát',
+  'exit.title': 'Thoát ứng dụng?',
+  'exit.body': 'Các cuộc hội thoại đã được lưu, lần sau mở lại bạn có thể tiếp tục từ chỗ đang dừng.',
+  'exit.stay': 'Ở lại',
+  'exit.exit': 'Thoát',
   'limit.rerollTitle': 'Đổi gợi ý là tính năng của gói Pro',
   'limit.rerollBody':
     'Gói miễn phí cho đổi gợi ý {count} lần mỗi lượt. Hãy chạm vào một gợi ý và sửa lại theo ý bạn trong bản nháp.',

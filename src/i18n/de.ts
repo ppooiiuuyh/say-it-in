@@ -38,6 +38,11 @@ export const de: Messages = {
   'account.subscribed': 'Pro',
   'account.free': 'Gratis',
 
+  'exit.hint': 'Noch einmal Zurück drücken zum Beenden',
+  'exit.title': 'App beenden?',
+  'exit.body': 'Deine Gespräche sind gespeichert. Beim nächsten Mal machst du genau dort weiter, wo du aufgehört hast.',
+  'exit.stay': 'Bleiben',
+  'exit.exit': 'Beenden',
   'limit.rerollTitle': 'Neue Vorschläge gibt es mit Pro',
   'limit.rerollBody':
     'Kostenlos kannst du pro Runde {count}-mal neue Vorschläge holen. Tipp einfach einen an und passe ihn im Entwurf an.',

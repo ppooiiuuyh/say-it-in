@@ -36,6 +36,11 @@ export const en: Messages = {
   'account.subscribed': 'Pro',
   'account.free': 'Free',
 
+  'exit.hint': 'Press back again to exit',
+  'exit.title': 'Leave the app?',
+  'exit.body': 'Your conversations are saved, so you can pick up right where you left off next time.',
+  'exit.stay': 'Stay',
+  'exit.exit': 'Exit',
   'limit.rerollTitle': 'More picks are a Pro feature',
   'limit.rerollBody':
     'On the free plan you can get new picks {count} time each turn. Tap a pick and shape it your way in Sketch.',

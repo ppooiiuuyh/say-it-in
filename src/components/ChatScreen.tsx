@@ -5,6 +5,7 @@ import type { Settings } from '../lib/settings'
 import { getSession, saveSession, type Candidate, type SavedSession } from '../lib/history'
 import { AiError, LIMIT_EVENT, serverMode, track } from '../lib/backend'
 import { usePlan } from '../lib/plan'
+import { useBack } from '../lib/back'
 import { looksNative } from '../lib/language'
 import { accentLabel, accentsFor, resolveAccent } from '../lib/languages'
 import { languageName, useT } from '../i18n'
@@ -57,6 +58,8 @@ export function ChatScreen({
   // 스케치가 기본 입력 창이다. 입력칸을 누르면 열린다
   const [sketching, setSketching] = useState(false)
   const plan = usePlan()
+  // 뒤로가기: 펼친 후보부터 접는다 (스케치·설명 패널은 각자 닫힌다)
+  useBack(showCandidates ? () => setShowCandidates(false) : null)
   // 옆 패널에 해설을 띄울 문장
   const [explaining, setExplaining] = useState<string | null>(null)
   const [input, setInput] = useState('')

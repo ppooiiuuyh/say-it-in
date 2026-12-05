@@ -38,6 +38,11 @@ export const fr: Messages = {
   'account.subscribed': 'Pro',
   'account.free': 'Gratuit',
 
+  'exit.hint': 'Appuyez encore sur Retour pour quitter',
+  'exit.title': 'Quitter l’application ?',
+  'exit.body': 'Vos conversations sont enregistrées : la prochaine fois, vous reprendrez là où vous vous êtes arrêté.',
+  'exit.stay': 'Rester',
+  'exit.exit': 'Quitter',
   'limit.rerollTitle': 'Plus d’idées, c’est avec Pro',
   'limit.rerollBody':
     'Avec l’offre gratuite, vous pouvez demander de nouvelles idées {count} fois par tour. Touchez-en une et retouchez-la dans le brouillon.',

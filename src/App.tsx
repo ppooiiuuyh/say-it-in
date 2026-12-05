@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BriefingScreen } from './components/BriefingScreen'
 import { ChatScreen } from './components/ChatScreen'
 import { HomeScreen } from './components/HomeScreen'
@@ -15,6 +15,8 @@ import { loadSettings, saveSettings, type Settings } from './lib/settings'
 import { localeOf, setLocale, useT } from './i18n'
 import { usePlan } from './lib/plan'
 import { setHdVoice } from './lib/speech'
+import { BACK_OVERLAY, BACK_SCREEN, exitApp, initBackButton, useBack } from './lib/back'
+import { ExitDialog } from './components/ExitDialog'
 
 type Screen = 'home' | 'notebook' | 'settings' | 'plans' | 'new' | 'briefing' | 'chat'
 
@@ -73,6 +75,35 @@ export default function App() {
   }
 
   const goPlans = (from: 'home' | 'chat') => open('plans', from)
+
+  // ── Android 뒤로가기: 앱 안에서 한 단계씩. 홈에서 두 번 누르면 끌지 묻는다 ──
+  const screenBack: Record<Screen, (() => void) | null> = {
+    home: null,
+    new: goHome,
+    briefing: () => setScreen('new'),
+    chat: goHome,
+    plans: back,
+    notebook: back,
+    settings: back,
+  }
+  useBack(screenBack[screen], BACK_SCREEN)
+  useBack(limitInfo ? () => setLimitInfo(null) : null, BACK_OVERLAY)
+  const [exitHint, setExitHint] = useState(false)
+  const [askExit, setAskExit] = useState(false)
+  const lastRootBack = useRef(0)
+  useEffect(() => {
+    initBackButton(() => {
+      const now = Date.now()
+      if (now - lastRootBack.current < 2000) {
+        setExitHint(false)
+        setAskExit(true)
+        return
+      }
+      lastRootBack.current = now
+      setExitHint(true)
+      setTimeout(() => setExitHint(false), 2000)
+    })
+  }, [])
 
   const content = (() => {
     if (screen === 'new') {
@@ -171,6 +202,12 @@ export default function App() {
           }}
         />
       )}
+      {exitHint && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-6">
+          <div className="rounded-full bg-slate-800/90 px-4 py-2 text-sm text-white shadow-lg">{t('exit.hint')}</div>
+        </div>
+      )}
+      {askExit && <ExitDialog onExit={exitApp} onStay={() => setAskExit(false)} />}
     </>
   )
 }

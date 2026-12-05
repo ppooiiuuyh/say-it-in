@@ -4,6 +4,7 @@ import { cachedExplanation, explainPhrase, type Explanation } from '../lib/opena
 import type { Session } from '../lib/session'
 import type { Settings } from '../lib/settings'
 import { NoteButton } from './NoteButton'
+import { useBack } from '../lib/back'
 import { SpeakButton } from './SpeakButton'
 import { useT } from '../i18n'
 
@@ -33,16 +34,12 @@ export function Explain({ text }: { text: string }) {
   )
 }
 
-type PanelProps = {
-  settings: Settings
-  session: Session
-  text: string
-  onClose: () => void
-}
+type PanelProps = { settings: Settings; session: Session; text: string; onClose: () => void }
 
 /** 해설 패널 본문. AI 말풍선 쪽인 왼쪽에 둔다. 넓은 화면에서는 채팅 왼쪽, 좁은 화면에서는 왼쪽에서 밀려 나온다 */
 export function ExplainPanel({ settings, session, text, onClose }: PanelProps) {
   const t = useT()
+  useBack(onClose)
   return (
     <>
       {/* 좁은 화면: 뒤 배경 누르면 닫힘 */}

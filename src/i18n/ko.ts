@@ -40,6 +40,11 @@ export const ko = {
   'account.free': '무료',
 
   // 무료 한도 안내 창
+  'exit.hint': '뒤로 버튼을 한 번 더 누르면 앱을 끝낼 수 있어요',
+  'exit.title': '앱을 끝낼까요?',
+  'exit.body': '대화는 모두 저장돼 있어요. 다음에 열면 하던 곳부터 이어서 할 수 있어요.',
+  'exit.stay': '계속하기',
+  'exit.exit': '끝내기',
   'limit.rerollTitle': '후보 다시 뽑기는 구독 기능이에요',
   'limit.rerollBody':
     '무료로는 차례마다 후보를 {count}번 다시 뽑을 수 있어요. 지금 후보를 눌러 스케치에서 마음에 들게 고쳐 보세요.',

@@ -35,6 +35,11 @@ export const ja: Messages = {
   'account.subscribed': '登録中',
   'account.free': '無料',
 
+  'exit.hint': 'もう一度戻るボタンを押すとアプリを終了できます',
+  'exit.title': 'アプリを終了しますか？',
+  'exit.body': '会話はすべて保存されています。次に開いたときに続きから再開できます。',
+  'exit.stay': '続ける',
+  'exit.exit': '終了する',
   'limit.rerollTitle': '候補の引き直しは有料プランの機能です',
   'limit.rerollBody':
     '無料プランでは、1ターンにつき{count}回まで候補を引き直せます。今の候補をタップして、スケッチで好きなように直してみましょう。',

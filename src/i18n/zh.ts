@@ -35,6 +35,11 @@ export const zh: Messages = {
   'account.subscribed': '已订阅',
   'account.free': '免费',
 
+  'exit.hint': '再按一次返回键即可退出',
+  'exit.title': '要退出应用吗？',
+  'exit.body': '对话都已保存，下次打开可以接着上次继续。',
+  'exit.stay': '继续',
+  'exit.exit': '退出',
   'limit.rerollTitle': '换一批是订阅功能',
   'limit.rerollBody': '免费版每轮可以换 {count} 次候选。点一个候选，在草稿里改成你想说的吧。',
   'limit.rerollLater': '就用这些',

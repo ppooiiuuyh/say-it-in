@@ -38,6 +38,11 @@ export const es: Messages = {
   'account.subscribed': 'Pro',
   'account.free': 'Gratis',
 
+  'exit.hint': 'Pulsa atrás otra vez para salir',
+  'exit.title': '¿Quieres salir de la app?',
+  'exit.body': 'Tus conversaciones están guardadas: la próxima vez podrás seguir justo donde lo dejaste.',
+  'exit.stay': 'Seguir aquí',
+  'exit.exit': 'Salir',
   'limit.rerollTitle': 'Ver más opciones es de Pro',
   'limit.rerollBody':
     'Con el plan gratis puedes pedir opciones nuevas {count} vez por turno. Toca una y ajústala a tu gusto en el borrador.',

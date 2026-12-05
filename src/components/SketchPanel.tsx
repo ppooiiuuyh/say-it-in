@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { looksNative } from '../lib/language'
 import { resolveAccent } from '../lib/languages'
 import { ListenError, listenSupported, startListening } from '../lib/listen'
+import { useBack } from '../lib/back'
 import { sketchCoach, type ChatMessage, type SideMessage } from '../lib/openai'
 import type { Session } from '../lib/session'
 import type { Settings } from '../lib/settings'
@@ -32,6 +33,8 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
+  // 뒤로가기: 패널만 닫고 초안은 남긴다
+  useBack(() => onClose(draft))
   const draftRef = useRef<HTMLTextAreaElement>(null)
 
   // 초안이 사용자 언어로 쓰여 있으면 먼저 목표 언어로 바꾸도록 안내
