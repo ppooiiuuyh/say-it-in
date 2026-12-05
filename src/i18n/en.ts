@@ -90,7 +90,7 @@ export const en: Messages = {
   'preset.hotel': 'Checking in at a hotel',
   'preset.meeting': 'Sharing your view in a work meeting',
   'preset.weekend': 'Making weekend plans with a friend',
-  'preset.chitchat': 'Silly small talk with a friend',
+  'preset.chitchat': 'Seriously debating something pointless with a friend',
 
   'tone.casual': 'Casual · with friends',
   'tone.friendly': 'Friendly',

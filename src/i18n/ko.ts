@@ -95,7 +95,7 @@ export const ko = {
   'preset.hotel': '호텔 체크인',
   'preset.meeting': '회사 회의에서 의견 말하기',
   'preset.weekend': '친구와 주말 계획 세우기',
-  'preset.chitchat': '친구와 실없는 수다 떨기',
+  'preset.chitchat': '친구와 쓸데없는 주제로 진지하게 논쟁하기',
 
   // 대화 톤·어휘 수준
   'tone.casual': '편한 반말 · 친구',

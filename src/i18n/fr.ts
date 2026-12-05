@@ -93,7 +93,7 @@ export const fr: Messages = {
   'preset.hotel': 'Arriver à l’hôtel',
   'preset.meeting': 'Donner son avis en réunion',
   'preset.weekend': 'Organiser le week-end avec un ami',
-  'preset.chitchat': 'Papoter de tout et de rien avec un ami',
+  'preset.chitchat': 'Débattre sérieusement d’un sujet futile avec un ami',
 
   'tone.casual': 'Familier · entre amis',
   'tone.friendly': 'Amical',

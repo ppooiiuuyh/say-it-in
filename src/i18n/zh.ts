@@ -87,7 +87,7 @@ export const zh: Messages = {
   'preset.hotel': '酒店办理入住',
   'preset.meeting': '在工作会议上发表意见',
   'preset.weekend': '和朋友约周末计划',
-  'preset.chitchat': '和朋友随便瞎聊',
+  'preset.chitchat': '和朋友一本正经地争论无聊话题',
 
   'tone.casual': '随意 · 朋友之间',
   'tone.friendly': '亲切',

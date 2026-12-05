@@ -89,7 +89,7 @@ export const vi: Messages = {
   'preset.hotel': 'Nhận phòng khách sạn',
   'preset.meeting': 'Nêu ý kiến trong cuộc họp',
   'preset.weekend': 'Lên kế hoạch cuối tuần với bạn bè',
-  'preset.chitchat': 'Tán gẫu vu vơ với bạn',
+  'preset.chitchat': 'Tranh luận nghiêm túc chuyện vớ vẩn với bạn',
 
   'tone.casual': 'Suồng sã · bạn bè',
   'tone.friendly': 'Thân thiện',

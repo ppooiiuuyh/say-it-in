@@ -89,7 +89,7 @@ export const ja: Messages = {
   'preset.hotel': 'ホテルのチェックイン',
   'preset.meeting': '会議で意見を言う',
   'preset.weekend': '友達と週末の予定を立てる',
-  'preset.chitchat': '友だちと他愛もないおしゃべり',
+  'preset.chitchat': '友だちとくだらないテーマで真剣に議論する',
 
   'tone.casual': 'くだけた · 友達',
   'tone.friendly': '親しみやすい',

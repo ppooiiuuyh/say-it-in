@@ -93,7 +93,7 @@ export const de: Messages = {
   'preset.hotel': 'Im Hotel einchecken',
   'preset.meeting': 'Im Meeting seine Meinung sagen',
   'preset.weekend': 'Mit Freunden das Wochenende planen',
-  'preset.chitchat': 'Albernes Geplauder mit Freunden',
+  'preset.chitchat': 'Mit Freunden ernsthaft über Unsinn diskutieren',
 
   'tone.casual': 'Locker · unter Freunden',
   'tone.friendly': 'Freundlich',
