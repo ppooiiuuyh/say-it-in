@@ -15,8 +15,6 @@ export function usePlan(): Plan {
   return planOf(useAccount())
 }
 
-export const PRO_PRICE_LABEL = '월 4,900원 (예정)'
-
 /** 대화 기록 목록에서 볼 수 있는 개수. 기기에는 더 저장해 두고 화면에만 제한한다(구독하면 바로 다시 보임) */
 export const FREE_HISTORY_LIMIT = 5
 

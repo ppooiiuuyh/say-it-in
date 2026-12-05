@@ -1,21 +1,12 @@
 // 세션(대화 한 판) 설정: 상황, 대화 톤, 어휘 수준
+// 화면 이름은 i18n의 tone.<id>, vocab.<id>, preset.<id>
+import { t, type MessageKey } from '../i18n'
 
-export const TONES = [
-  { id: 'casual', label: '편한 반말 · 친구' },
-  { id: 'friendly', label: '친근한' },
-  { id: 'polite', label: '정중한' },
-  { id: 'formal', label: '격식 · 비즈니스' },
-] as const
+export const TONES = ['casual', 'friendly', 'polite', 'formal'] as const
+export const VOCAB_LEVELS = ['basic', 'everyday', 'rich', 'native'] as const
 
-export const VOCAB_LEVELS = [
-  { id: 'basic', label: '기초 (쉬운 단어 위주)' },
-  { id: 'everyday', label: '일상 (자주 쓰는 표현)' },
-  { id: 'rich', label: '풍부 (관용구·구동사 포함)' },
-  { id: 'native', label: '원어민 (속어·뉘앙스까지)' },
-] as const
-
-export type Tone = (typeof TONES)[number]['id']
-export type VocabLevel = (typeof VOCAB_LEVELS)[number]['id']
+export type Tone = (typeof TONES)[number]
+export type VocabLevel = (typeof VOCAB_LEVELS)[number]
 
 /** 대화 시작 전 브리핑에서 확정한 장면 */
 export type Scene = {
@@ -33,19 +24,17 @@ export type Session = {
   scene?: Scene
 }
 
-export const SITUATION_PRESETS = [
-  '카페에서 주문하기',
-  '처음 만난 사람과 자기소개',
-  '여행 중 길 묻기',
-  '호텔 체크인',
-  '회사 회의에서 의견 말하기',
-  '친구와 주말 계획 세우기',
-]
+/** 상황 예시 (문구는 화면 언어로. AI에는 고른 문구가 그대로 상황으로 간다) */
+export const SITUATION_PRESETS = ['cafe', 'intro', 'directions', 'hotel', 'meeting', 'weekend'] as const
+
+export function presetLabel(id: (typeof SITUATION_PRESETS)[number]) {
+  return t(`preset.${id}` as MessageKey)
+}
 
 export function toneLabel(id: Tone) {
-  return TONES.find((t) => t.id === id)?.label ?? id
+  return TONES.includes(id) ? t(`tone.${id}` as MessageKey) : id
 }
 
 export function vocabLabel(id: VocabLevel) {
-  return VOCAB_LEVELS.find((v) => v.id === id)?.label ?? id
+  return VOCAB_LEVELS.includes(id) ? t(`vocab.${id}` as MessageKey) : id
 }

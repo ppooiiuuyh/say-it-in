@@ -53,11 +53,11 @@ async function run<T>(settings: Settings, session: Session, task: Task): Promise
 export type SideMessage = { role: 'user' | 'assistant'; content: string }
 
 function validTone(tone: string, fallback: Tone): Tone {
-  return TONES.some((t) => t.id === tone) ? (tone as Tone) : fallback
+  return (TONES as readonly string[]).includes(tone) ? (tone as Tone) : fallback
 }
 
 function validVocab(vocab: string, fallback: VocabLevel): VocabLevel {
-  return VOCAB_LEVELS.some((v) => v.id === vocab) ? (vocab as VocabLevel) : fallback
+  return (VOCAB_LEVELS as readonly string[]).includes(vocab) ? (vocab as VocabLevel) : fallback
 }
 
 /** 번역은 프롬프트에 필요 없으니 역할·내용만 보낸다 */

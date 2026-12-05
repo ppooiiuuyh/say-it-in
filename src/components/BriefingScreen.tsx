@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { briefScene, type SideMessage } from '../lib/openai'
-import { TONES, VOCAB_LEVELS, type Session } from '../lib/session'
+import { toneLabel, TONES, VOCAB_LEVELS, vocabLabel, type Session } from '../lib/session'
+import { useT } from '../i18n'
 import type { Settings } from '../lib/settings'
 import { Button } from './ui'
 
@@ -20,6 +21,7 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
   const [error, setError] = useState('')
   const started = useRef(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const t = useT()
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -32,9 +34,9 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
       const b = await briefScene(settings, base, nextThread, { reroll })
       setSession({ ...base, scene: b.scene, tone: b.tone, vocabLevel: b.vocabLevel })
       if (reroll) {
-        setThread([...nextThread, { role: 'assistant', content: `🎲 새로 뽑았어요. ${b.reply}`.trim() }])
+        setThread([...nextThread, { role: 'assistant', content: t('briefing.rerolled', { reply: b.reply }).trim() }])
       } else if (nextThread.length) {
-        setThread([...nextThread, { role: 'assistant', content: b.reply || '반영했어요.' }])
+        setThread([...nextThread, { role: 'assistant', content: b.reply || t('briefing.applied') }])
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -71,9 +73,9 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col bg-white shadow-sm">
       <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-        <h1 className="text-lg font-bold tracking-tight">상황 설명</h1>
+        <h1 className="text-lg font-bold tracking-tight">{t('briefing.title')}</h1>
         <button onClick={onBack} className="text-sm text-slate-500 hover:text-slate-900">
-          뒤로
+          {t('common.back')}
         </button>
       </header>
 
@@ -84,34 +86,34 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
               <button
                 onClick={reroll}
                 disabled={busy}
-                title="같은 상황으로 다른 장면 뽑기"
+                title={t('briefing.rerollTitle')}
                 className="rounded-full bg-white px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-brand-100 transition hover:ring-brand-500 disabled:opacity-40"
               >
-                🎲 다시 뽑기
+                {t('briefing.reroll')}
               </button>
             </div>
             <p className="text-[15px] leading-relaxed text-slate-800">{scene.description}</p>
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
-              <dt className="text-slate-500">나</dt>
+              <dt className="text-slate-500">{t('briefing.me')}</dt>
               <dd>{scene.myRole}</dd>
-              <dt className="text-slate-500">상대</dt>
+              <dt className="text-slate-500">{t('briefing.partner')}</dt>
               <dd>{scene.partnerRole}</dd>
-              <dt className="text-slate-500">목표</dt>
+              <dt className="text-slate-500">{t('briefing.goal')}</dt>
               <dd>{scene.goal}</dd>
             </dl>
             {/* 톤·어휘는 AI가 고르고, 여기서 바로 바꿀 수 있다 */}
             <div className="mt-4 flex flex-wrap gap-1.5">
               <ChipSelect
-                label="대화 톤"
+                label={t('briefing.tone')}
                 value={session.tone}
-                options={TONES}
+                options={TONES.map((id) => ({ id, label: toneLabel(id) }))}
                 disabled={busy}
                 onChange={(tone) => setSession({ ...session, tone })}
               />
               <ChipSelect
-                label="어휘 수준"
+                label={t('briefing.vocab')}
                 value={session.vocabLevel}
-                options={VOCAB_LEVELS}
+                options={VOCAB_LEVELS.map((id) => ({ id, label: vocabLabel(id) }))}
                 disabled={busy}
                 onChange={(vocabLevel) => setSession({ ...session, vocabLevel })}
               />
@@ -121,7 +123,7 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
           !error && (
             <div className="flex items-center gap-2 text-sm text-slate-400">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-brand-500" />
-              「{session.situation}」 장면을 그리는 중…
+              {t('briefing.drawing', { situation: session.situation })}
             </div>
           )
         )}
@@ -139,7 +141,7 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
             </div>
           </div>
         ))}
-        {busy && scene && <div className="text-sm text-slate-400">상황을 다시 쓰는 중…</div>}
+        {busy && scene && <div className="text-sm text-slate-400">{t('briefing.rewriting')}</div>}
         {error && <div className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-600">{error}</div>}
         <div ref={bottomRef} />
       </main>
@@ -148,7 +150,7 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
         <div className="flex gap-2">
           <input
             value={input}
-            placeholder="바꾸고 싶은 점을 말해 보세요 (예: 상대를 좀 더 까칠하게, 장소는 런던으로)"
+            placeholder={t('briefing.placeholder')}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -163,12 +165,12 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
             disabled={busy || !input.trim()}
             className="rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40"
           >
-            수정
+            {t('briefing.edit')}
           </button>
         </div>
         <div className="flex">
           <Button disabled={busy || !scene} onClick={() => onStart(session)}>
-            이 상황으로 대화 시작
+            {t('briefing.start')}
           </Button>
         </div>
       </footer>
@@ -189,10 +191,11 @@ function ChipSelect<T extends string>({
   disabled?: boolean
   onChange: (value: T) => void
 }) {
+  const t = useT()
   return (
     <select
       aria-label={label}
-      title={`${label} 바꾸기`}
+      title={t('briefing.change', { label })}
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value as T)}

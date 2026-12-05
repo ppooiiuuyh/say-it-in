@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NOTE_KINDS, removeNote, useNotebook, type NoteKind } from '../lib/notebook'
 import type { Settings } from '../lib/settings'
 import { SpeakButton } from './SpeakButton'
+import { languageName, useT } from '../i18n'
 
 type Props = {
   settings: Settings
@@ -13,6 +14,7 @@ type Props = {
 /** 용어집·표현집. 지금 연습 중인 언어의 항목만 보여 준다 */
 export function NotebookScreen({ settings, onBack, backLabel }: Props) {
   const all = useNotebook()
+  const t = useT()
   const [kind, setKind] = useState<NoteKind>('word')
   const [query, setQuery] = useState('')
 
@@ -29,7 +31,9 @@ export function NotebookScreen({ settings, onBack, backLabel }: Props) {
           <button onClick={onBack} className="-ml-1 text-sm font-medium text-slate-500 hover:text-slate-900">
             ‹ {backLabel}
           </button>
-          <h1 className="text-lg font-bold tracking-tight">내 노트 · {settings.targetLanguage}</h1>
+          <h1 className="text-lg font-bold tracking-tight">
+            {t('notebook.title', { lang: languageName(settings.targetLanguage) })}
+          </h1>
         </div>
         <nav className="mt-3 flex gap-1">
           {NOTE_KINDS.map((k) => {
@@ -42,7 +46,7 @@ export function NotebookScreen({ settings, onBack, backLabel }: Props) {
                   kind === k.id ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-400'
                 }`}
               >
-                {k.icon} {k.label} <span className="font-normal">{count}</span>
+                {k.icon} {t(`noteKind.${k.id}`)} <span className="font-normal">{count}</span>
               </button>
             )
           })}
@@ -52,7 +56,7 @@ export function NotebookScreen({ settings, onBack, backLabel }: Props) {
       <div className="border-b border-slate-100 px-5 py-2">
         <input
           value={query}
-          placeholder="검색"
+          placeholder={t('notebook.search')}
           onChange={(e) => setQuery(e.target.value)}
           className="w-full rounded-lg bg-slate-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-100"
         />
@@ -62,12 +66,12 @@ export function NotebookScreen({ settings, onBack, backLabel }: Props) {
         {items.length === 0 ? (
           <p className="py-16 text-center text-sm leading-relaxed text-slate-400">
             {q ? (
-              '검색 결과가 없어요.'
+              t('notebook.noResults')
             ) : (
               <>
-                아직 담은 항목이 없어요.
+                {t('notebook.empty')}
                 <br />
-                대화 중 📖 설명에서 + 버튼으로 담을 수 있어요.
+                {t('notebook.emptyHint')}
               </>
             )}
           </p>
@@ -90,7 +94,7 @@ export function NotebookScreen({ settings, onBack, backLabel }: Props) {
                   onClick={() => removeNote(e.id)}
                   className="h-7 shrink-0 px-1 text-xs text-slate-400 hover:text-red-600"
                 >
-                  삭제
+                  {t('common.delete')}
                 </button>
               </li>
             ))}

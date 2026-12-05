@@ -7,6 +7,7 @@ import { Device } from '@capacitor/device'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import type { AiRequest } from '../../supabase/functions/_shared/prompts.ts'
+import { localeTag, t, type MessageKey } from '../i18n'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
@@ -44,11 +45,16 @@ function ensureSession() {
 /** 서버가 한도 오류와 함께 보내는 정보 */
 export type LimitInfo = { error: string; kind?: string; limit?: number; resetAt?: string }
 
-/** 한국 시간 "내일 0시" 같은 초기화 시각 문구 */
+/** 초기화 시각 문구 ("12월 6일 오전 12시에"). 서버는 한국 시간 자정에 초기화하고, 화면에는 기기 시간대로 보여 준다 */
 export function resetText(resetAt?: string) {
-  if (!resetAt) return '내일'
-  const d = new Date(resetAt)
-  return d.toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', timeZone: 'Asia/Seoul' })
+  if (!resetAt) return t('reset.tomorrow')
+  const time = new Date(resetAt).toLocaleString(localeTag(), {
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+  return t('reset.at', { time })
 }
 
 export class AiError extends Error {
@@ -56,14 +62,11 @@ export class AiError extends Error {
   info: LimitInfo
   constructor(info: LimitInfo) {
     const code = info.error
+    const known = ['free_limit', 'sketch_limit', 'daily_limit', 'unauthorized', 'upstream']
     super(
-      {
-        free_limit: `오늘 무료 메시지 ${info.limit ?? ''}개를 다 썼어요. ${resetText(info.resetAt)}에 다시 채워져요.`,
-        sketch_limit: `이 대화에서 쓸 수 있는 스케치 ${info.limit ?? ''}회를 다 썼어요. 새 대화에서 다시 쓸 수 있어요.`,
-        daily_limit: `오늘 사용할 수 있는 양을 다 썼어요. ${resetText(info.resetAt)}에 다시 이용해 주세요.`,
-        unauthorized: '로그인이 풀렸어요. 앱을 다시 열어 주세요.',
-        upstream: 'AI 서버가 잠시 응답하지 않아요. 잠시 뒤에 다시 시도해 주세요.',
-      }[code] ?? `요청을 처리하지 못했어요 (${code})`,
+      known.includes(code)
+        ? t(`err.${code}` as MessageKey, { count: info.limit ?? '', reset: resetText(info.resetAt) })
+        : t('err.unknown', { code }),
     )
     this.code = code
     this.info = info
@@ -216,7 +219,7 @@ export function useAccount(): Account {
 }
 
 async function openOAuth(url: string | undefined) {
-  if (!url) throw new Error('로그인 주소를 받지 못했어요')
+  if (!url) throw new Error(t('err.noLoginUrl'))
   // 구글은 앱 안 WebView 로그인을 막으므로 앱에서는 시스템 브라우저로 연다
   if (native) await Browser.open({ url })
   else window.location.assign(url)

@@ -12,7 +12,8 @@ import type { Settings } from '../lib/settings'
 import { getSession, saveSession, type SavedSession } from '../lib/history'
 import { track } from '../lib/backend'
 import { looksNative } from '../lib/language'
-import { accentsFor, resolveAccent } from '../lib/languages'
+import { accentLabel, accentsFor, resolveAccent } from '../lib/languages'
+import { languageName, useT } from '../i18n'
 import { speak, speechStyle, stopSpeaking } from '../lib/speech'
 import { SketchPanel } from './SketchPanel'
 import { ExplainContext } from '../lib/explainContext'
@@ -66,6 +67,9 @@ export function ChatScreen({
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const started = useRef(false)
+  const t = useT()
+  const target = languageName(settings.targetLanguage)
+  const native = languageName(settings.nativeLanguage)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -184,8 +188,8 @@ export function ChatScreen({
             <div className="flex items-center gap-2">
               <button
                 onClick={onHome}
-                aria-label="홈으로"
-                title="홈으로"
+                aria-label={t('chat.homeAria')}
+                title={t('chat.homeAria')}
                 className="-ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
               >
                 ‹
@@ -194,15 +198,15 @@ export function ChatScreen({
               <div className="flex shrink-0 items-center gap-3 text-sm text-slate-500">
                 <AccountBadge onUpgrade={onOpenPlans} onAccount={onOpenSettings} compact />
                 <button onClick={onOpenNotebook} className="hover:text-slate-900">
-                  노트
+                  {t('common.notes')}
                 </button>
                 <button onClick={onOpenSettings} className="hover:text-slate-900">
-                  설정
+                  {t('common.settings')}
                 </button>
               </div>
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-              <span className="rounded-full bg-slate-100 px-2 py-0.5">{settings.targetLanguage}</span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5">{target}</span>
               <span className="rounded-full bg-slate-100 px-2 py-0.5">{toneLabel(session.tone)}</span>
               <span className="rounded-full bg-slate-100 px-2 py-0.5">{vocabLabel(session.vocabLevel)}</span>
               {/* 들을 억양은 대화 중에도 바꿀 수 있다 (설정에 저장) */}
@@ -210,13 +214,13 @@ export function ChatScreen({
                 <select
                   value={accent.id}
                   onChange={(e) => onSettingsChange({ ...settings, accent: e.target.value })}
-                  title="들을 억양"
-                  aria-label="들을 억양"
+                  title={t('chat.accentTitle')}
+                  aria-label={t('chat.accentTitle')}
                   className="cursor-pointer rounded-full bg-slate-100 py-0.5 pr-1 pl-2 outline-none hover:bg-slate-200"
                 >
                   {accents.map((a) => (
                     <option key={a.id} value={a.id}>
-                      🔊 {a.label}
+                      🔊 {accentLabel(a)}
                     </option>
                   ))}
                 </select>
@@ -227,7 +231,7 @@ export function ChatScreen({
                   checked={settings.autoFeedback}
                   onChange={(e) => onSettingsChange({ ...settings, autoFeedback: e.target.checked })}
                 />
-                자동 피드백
+                {t('chat.autoFeedback')}
               </label>
               <label className="flex cursor-pointer items-center gap-1">
                 <input
@@ -235,7 +239,7 @@ export function ChatScreen({
                   checked={showTranslation}
                   onChange={(e) => setShowTranslation(e.target.checked)}
                 />
-                번역 보기
+                {t('chat.showTranslation')}
               </label>
             </div>
           </header>
@@ -244,11 +248,11 @@ export function ChatScreen({
             {session.scene && (
               <details className="rounded-xl bg-slate-50 px-4 py-2.5 text-sm text-slate-600">
                 <summary className="cursor-pointer font-medium text-slate-700">
-                  🎬 상황 · 목표: {session.scene.goal}
+                  {t('chat.sceneSummary', { goal: session.scene.goal })}
                 </summary>
                 <p className="mt-2 leading-relaxed">{session.scene.description}</p>
                 <p className="mt-1.5 text-xs text-slate-500">
-                  나: {session.scene.myRole} · 상대: {session.scene.partnerRole}
+                  {t('chat.roles', { me: session.scene.myRole, partner: session.scene.partnerRole })}
                 </p>
               </details>
             )}
@@ -297,10 +301,10 @@ export function ChatScreen({
                         {feedbackLoading[i] ? (
                           <>
                             <span className="h-3 w-3 animate-spin rounded-full border-2 border-amber-200 border-t-amber-600" />
-                            피드백 받는 중…
+                            {t('chat.gettingFeedback')}
                           </>
                         ) : (
-                          '✨ 피드백 받기'
+                          t('chat.getFeedback')
                         )}
                       </button>
                     )
@@ -308,7 +312,7 @@ export function ChatScreen({
                 </div>
               </div>
             ))}
-            {busy && <div className="text-sm text-slate-400">생각 중…</div>}
+            {busy && <div className="text-sm text-slate-400">{t('chat.thinking')}</div>}
             {error && <div className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-600">{error}</div>}
             <div ref={bottomRef} />
           </main>
@@ -343,28 +347,28 @@ export function ChatScreen({
               <button
                 onClick={loadSuggestions}
                 disabled={busy || messages.length === 0}
-                title="할 말 후보 보기"
+                title={t('chat.suggestTitle')}
                 className={`${toolButton} sm:order-1`}
               >
-                💡 후보
+                {t('chat.suggest')}
               </button>
               <button
                 onClick={askExpression}
                 disabled={busy || !input.trim()}
-                title={`입력한 말을 ${settings.targetLanguage}로 어떻게 하는지 먼저 보기 (보내지 않음)`}
+                title={t('chat.expressTitle', { lang: target })}
                 className={`${toolButton} sm:order-2 ${
                   inputIsNative ? 'bg-brand-100 text-brand-700 ring-1 ring-brand-500' : ''
                 }`}
               >
-                🌐 표현
+                {t('chat.express')}
               </button>
               <button
                 onClick={() => setSketching(true)}
                 disabled={busy || messages.length === 0}
-                title="보내기 전에 코치와 다듬어 보기"
+                title={t('chat.sketchTitle')}
                 className={`${toolButton} sm:order-4`}
               >
-                ✏️ 스케치
+                {t('chat.sketch')}
               </button>
             </div>
             <div className="flex items-end gap-2 sm:contents">
@@ -374,7 +378,7 @@ export function ChatScreen({
                   ref={inputRef}
                   rows={1}
                   value={input}
-                  placeholder={`${settings.targetLanguage}로, 어려우면 ${settings.nativeLanguage}로 답해도 돼요`}
+                  placeholder={t('chat.placeholder', { target, native })}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -390,8 +394,8 @@ export function ChatScreen({
                       setInput('')
                       inputRef.current?.focus()
                     }}
-                    title="입력 지우기"
-                    aria-label="입력 지우기"
+                    title={t('chat.clear')}
+                    aria-label={t('chat.clear')}
                     className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-sm text-slate-400 transition hover:bg-black/5 hover:text-slate-700"
                   >
                     ✕
@@ -403,7 +407,7 @@ export function ChatScreen({
                 disabled={busy || !input.trim()}
                 className="shrink-0 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40 sm:order-5"
               >
-                보내기
+                {t('chat.send')}
               </button>
             </div>
           </footer>
@@ -448,14 +452,17 @@ function FeedbackCard({
   const score = Math.max(0, Math.min(5, Math.round(feedback.score)))
   // 0점 = 연습 언어가 아닌 말로 보낸 경우: 점수 대신 "이렇게 말하면 돼요"
   const translated = score === 0
+  const t = useT()
   return (
     <div className={`rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm ${className}`}>
       <div className="font-semibold text-amber-700">
-        {translated ? `💬 ${settings.targetLanguage}로는 이렇게 말해요` : '★'.repeat(score) + '☆'.repeat(5 - score)}
+        {translated
+          ? t('feedback.sayItLike', { lang: languageName(settings.targetLanguage) })
+          : '★'.repeat(score) + '☆'.repeat(5 - score)}
       </div>
       <div className="mt-1 flex flex-wrap items-start gap-x-0.5 gap-y-1.5">
         <div className="flex-1">
-          {!translated && <span className="text-slate-500">자연스러운 표현: </span>}
+          {!translated && <span className="text-slate-500">{t('feedback.natural')}</span>}
           {feedback.corrected}
         </div>
         <SpeakButton settings={settings} session={session} text={feedback.corrected} className="-mt-1" />

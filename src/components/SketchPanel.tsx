@@ -5,6 +5,7 @@ import type { Session } from '../lib/session'
 import type { Settings } from '../lib/settings'
 import { Explain } from './Explain'
 import { SpeakButton } from './SpeakButton'
+import { languageName, useT } from '../i18n'
 
 type Props = {
   settings: Settings
@@ -20,7 +21,6 @@ type Props = {
 
 type CoachMessage = SideMessage & { revised?: string }
 
-
 /** 보내기 전에 초안을 두고 코치와 상의하는 패널 */
 export function SketchPanel({ settings, session, history, initialDraft, onApply, onSend, onClose }: Props) {
   const [draft, setDraft] = useState(initialDraft)
@@ -32,11 +32,14 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
   const draftRef = useRef<HTMLTextAreaElement>(null)
 
   // 초안이 사용자 언어로 쓰여 있으면 먼저 목표 언어로 바꾸도록 안내
+  const t = useT()
+  const target = languageName(settings.targetLanguage)
+  const native = languageName(settings.nativeLanguage)
   const draftIsNative = looksNative(draft, settings.nativeLanguage)
-  const toTarget = `${settings.targetLanguage}로 바꿔줘`
+  const toTarget = t('sketch.toTarget', { lang: target })
   const quickQuestions = draftIsNative
-    ? [toTarget, '상황에 맞게 정중하게', '쉬운 표현으로']
-    : ['이거 자연스러워?', '더 정중하게', '더 짧고 쉽게', '다른 표현도 알려줘']
+    ? [toTarget, t('sketch.qPoliteForSituation'), t('sketch.qEasier')]
+    : [t('sketch.qNatural'), t('sketch.qMorePolite'), t('sketch.qShorter'), t('sketch.qAlternatives')]
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -46,7 +49,10 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
     const q = text.trim()
     if (!q || busy) return
     // 질문할 때의 초안을 함께 남겨 둔다
-    const next: CoachMessage[] = [...thread, { role: 'user', content: draft.trim() ? `[초안: ${draft.trim()}] ${q}` : q }]
+    const next: CoachMessage[] = [
+      ...thread,
+      { role: 'user', content: draft.trim() ? t('sketch.draftPrefix', { draft: draft.trim(), question: q }) : q },
+    ]
     setThread(next)
     setQuestion('')
     setBusy(true)
@@ -63,14 +69,11 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
 
   return (
     <div className="absolute inset-0 z-10 flex flex-col justify-end bg-slate-900/30" onClick={onClose}>
-      <div
-        className="flex max-h-[85%] flex-col rounded-t-3xl bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="flex max-h-[85%] flex-col rounded-t-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <h2 className="font-bold">✏️ 스케치</h2>
+          <h2 className="font-bold">{t('sketch.title')}</h2>
           <button onClick={onClose} className="text-sm text-slate-500 hover:text-slate-900">
-            닫기
+            {t('common.close')}
           </button>
         </div>
 
@@ -79,7 +82,7 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
             ref={draftRef}
             rows={2}
             value={draft}
-            placeholder={`${settings.targetLanguage}나 ${settings.nativeLanguage}로 하고 싶은 말을 적어 보세요`}
+            placeholder={t('sketch.placeholder', { target, native })}
             onChange={(e) => setDraft(e.target.value)}
             className="w-full resize-none rounded-xl border border-brand-100 bg-brand-50 py-3 pr-11 pl-4 outline-none focus:border-brand-500"
           />
@@ -93,8 +96,8 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
                   setDraft('')
                   draftRef.current?.focus()
                 }}
-                title="초안 지우기"
-                aria-label="초안 지우기"
+                title={t('sketch.clear')}
+                aria-label={t('sketch.clear')}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-full text-sm text-slate-400 transition hover:bg-black/5 hover:text-slate-700"
               >
                 ✕
@@ -104,12 +107,7 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
         </div>
 
         <div className="flex-1 space-y-2.5 overflow-y-auto px-5 py-3">
-          {thread.length === 0 && (
-            <p className="text-sm text-slate-500">
-              {settings.nativeLanguage}로 써도, {settings.targetLanguage}로 써도 괜찮아요. 궁금한 걸 아무 언어로나
-              물어보면 다듬은 문장을 바로 초안에 반영할 수 있어요.
-            </p>
-          )}
+          {thread.length === 0 && <p className="text-sm text-slate-500">{t('sketch.intro', { target, native })}</p>}
           {thread.map((m, i) => (
             <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex flex-col items-start'}>
               <div
@@ -130,7 +128,7 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
                 >
                   <div className="flex-1">
                     <div className="font-medium">{m.revised}</div>
-                    <div className="text-xs text-brand-600">초안에 반영</div>
+                    <div className="text-xs text-brand-600">{t('sketch.applyRevised')}</div>
                   </div>
                   <SpeakButton settings={settings} session={session} text={m.revised!} />
                   <Explain text={m.revised!} />
@@ -138,7 +136,7 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
               )}
             </div>
           ))}
-          {busy && <div className="text-sm text-slate-400">코치가 보는 중…</div>}
+          {busy && <div className="text-sm text-slate-400">{t('sketch.coachThinking')}</div>}
           {error && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>}
           <div ref={bottomRef} />
         </div>
@@ -159,7 +157,7 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
           <div className="flex gap-2">
             <input
               value={question}
-              placeholder="코치에게 물어보기"
+              placeholder={t('sketch.askPlaceholder')}
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -174,7 +172,7 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
               disabled={busy || !question.trim()}
               className="rounded-xl bg-slate-800 px-4 text-sm font-semibold text-white disabled:opacity-40"
             >
-              묻기
+              {t('sketch.ask')}
             </button>
           </div>
           <div className="flex gap-2">
@@ -182,7 +180,7 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
               onClick={() => onApply(draft)}
               className="flex-1 rounded-xl bg-slate-200 py-2.5 text-sm font-semibold hover:bg-slate-300"
             >
-              입력창에 넣기
+              {t('sketch.toInput')}
             </button>
             {draftIsNative ? (
               <button
@@ -190,7 +188,7 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
                 disabled={busy}
                 className="flex-1 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
               >
-                {settings.targetLanguage}로 바꾸기
+                {t('sketch.convert', { lang: target })}
               </button>
             ) : (
               <button
@@ -198,7 +196,7 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
                 disabled={!draft.trim()}
                 className="flex-1 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
               >
-                이걸로 보내기
+                {t('sketch.sendThis')}
               </button>
             )}
           </div>

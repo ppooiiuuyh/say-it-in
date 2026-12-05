@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { SITUATION_PRESETS } from '../lib/session'
+import { presetLabel, SITUATION_PRESETS } from '../lib/session'
+import { languageName, useT } from '../i18n'
 import type { Settings } from '../lib/settings'
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 /** 새 대화: 연습할 상황만 고른다 */
 export function NewSessionScreen({ settings, initial = '', onNext, onBack }: Props) {
   const [situation, setSituation] = useState(initial)
+  const t = useT()
   const next = (text: string) => {
     const s = text.trim()
     if (s) onNext(s)
@@ -21,17 +23,17 @@ export function NewSessionScreen({ settings, initial = '', onNext, onBack }: Pro
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col bg-white shadow-sm">
       <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-        <h1 className="text-lg font-bold tracking-tight">새 대화</h1>
+        <h1 className="text-lg font-bold tracking-tight">{t('new.title')}</h1>
         <button onClick={onBack} className="text-sm text-slate-500 hover:text-slate-900">
-          뒤로
+          {t('common.back')}
         </button>
       </header>
 
       <main className="flex-1 space-y-4 overflow-y-auto px-5 py-6">
         <div>
-          <h2 className="text-xl font-bold">어떤 상황을 연습할까요?</h2>
+          <h2 className="text-xl font-bold">{t('new.heading')}</h2>
           <p className="mt-1 text-sm text-slate-500">
-            상황을 고르면 AI가 장면을 만들고 {settings.targetLanguage}로 먼저 말을 걸어요.
+            {t('new.desc', { lang: languageName(settings.targetLanguage) })}
           </p>
         </div>
         <form
@@ -44,13 +46,13 @@ export function NewSessionScreen({ settings, initial = '', onNext, onBack }: Pro
             autoFocus
             value={situation}
             onChange={(e) => setSituation(e.target.value)}
-            placeholder="예: 공항에서 비행기 놓쳤을 때"
-            aria-label="연습할 상황"
+            placeholder={t('new.placeholder')}
+            aria-label={t('new.inputLabel')}
             className="w-full rounded-2xl border border-slate-200 px-4 py-3.5 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
           />
         </form>
         <div className="flex flex-wrap gap-2">
-          {SITUATION_PRESETS.map((p) => (
+          {SITUATION_PRESETS.map(presetLabel).map((p) => (
             <button
               key={p}
               onClick={() => next(p)}
@@ -68,7 +70,7 @@ export function NewSessionScreen({ settings, initial = '', onNext, onBack }: Pro
           disabled={!situation.trim()}
           className="w-full rounded-xl bg-brand-600 py-3 font-semibold text-white transition hover:bg-brand-700 disabled:opacity-40"
         >
-          다음
+          {t('new.next')}
         </button>
       </footer>
     </div>

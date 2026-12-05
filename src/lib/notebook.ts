@@ -19,9 +19,10 @@ export type NoteEntry = {
   createdAt: number
 }
 
-export const NOTE_KINDS: { id: NoteKind; label: string; icon: string }[] = [
-  { id: 'word', label: '용어집', icon: '📗' },
-  { id: 'phrase', label: '표현집', icon: '📘' },
+/** 화면 이름은 i18n의 noteKind.<id> */
+export const NOTE_KINDS: { id: NoteKind; icon: string }[] = [
+  { id: 'word', icon: '📗' },
+  { id: 'phrase', icon: '📘' },
 ]
 
 const STORAGE_KEY = 'say-it-in:notebook'
@@ -45,8 +46,10 @@ function write(list: NoteEntry[]) {
   window.dispatchEvent(new Event(EVENT))
 }
 
-const sameEntry = (a: Pick<NoteEntry, 'kind' | 'text' | 'language'>, b: Pick<NoteEntry, 'kind' | 'text' | 'language'>) =>
-  a.kind === b.kind && a.language === b.language && a.text.trim().toLowerCase() === b.text.trim().toLowerCase()
+const sameEntry = (
+  a: Pick<NoteEntry, 'kind' | 'text' | 'language'>,
+  b: Pick<NoteEntry, 'kind' | 'text' | 'language'>,
+) => a.kind === b.kind && a.language === b.language && a.text.trim().toLowerCase() === b.text.trim().toLowerCase()
 
 export function addNote(entry: Omit<NoteEntry, 'id' | 'createdAt'>) {
   const list = read()

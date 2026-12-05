@@ -12,6 +12,7 @@ import { LIMIT_EVENT, serverMode, setCurrentSession, track, type LimitInfo } fro
 import { newSessionId, type SavedSession } from './lib/history'
 import type { Session } from './lib/session'
 import { loadSettings, saveSettings, type Settings } from './lib/settings'
+import { localeOf, setLocale, useT } from './i18n'
 
 type Screen = 'home' | 'notebook' | 'settings' | 'plans' | 'new' | 'briefing' | 'chat'
 
@@ -44,8 +45,10 @@ export default function App() {
     return () => window.removeEventListener(LIMIT_EVENT, onLimit)
   }, [])
 
+  const t = useT()
   const updateSettings = (next: Settings) => {
     saveSettings(next)
+    setLocale(localeOf(next.nativeLanguage))
     setSettings(next)
   }
   const goHome = () => setScreen('home')
@@ -55,7 +58,7 @@ export default function App() {
   }
   const toChat = returnTo === 'chat' && !!session
   const back = () => setScreen(toChat ? 'chat' : 'home')
-  const backLabel = toChat ? '대화' : '홈'
+  const backLabel = toChat ? t('common.chat') : t('common.home')
   const resume = (s: SavedSession) => {
     setSession(s.session)
     setSessionId(s.id)
@@ -125,7 +128,7 @@ export default function App() {
         <SettingsPanel
           settings={settings}
           onCancel={back}
-          backLabel={backLabel}
+          backTo={toChat ? 'chat' : 'home'}
           onSave={(next) => {
             updateSettings(next)
             back()

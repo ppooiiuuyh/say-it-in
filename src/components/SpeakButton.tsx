@@ -2,6 +2,7 @@ import { useState, type MouseEvent } from 'react'
 import type { Session } from '../lib/session'
 import type { Settings } from '../lib/settings'
 import { speak, speechStyle, stopSpeaking } from '../lib/speech'
+import { useT } from '../i18n'
 
 type Props = {
   settings: Settings
@@ -12,6 +13,7 @@ type Props = {
 
 export function SpeakButton({ settings, session, text, className = '' }: Props) {
   const [state, setState] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle')
+  const t = useT()
 
   const onClick = async (e: MouseEvent) => {
     e.stopPropagation()
@@ -29,7 +31,7 @@ export function SpeakButton({ settings, session, text, className = '' }: Props) 
   }
 
   const icon = { idle: '🔊', loading: '⏳', playing: '⏹', error: '⚠️' }[state]
-  const title = { idle: '듣기', loading: '음성 만드는 중', playing: '멈추기', error: '음성을 만들지 못했어요. 다시 누르면 재시도' }[state]
+  const title = t(`speak.${state}`)
 
   return (
     <button

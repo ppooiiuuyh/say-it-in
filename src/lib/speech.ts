@@ -3,6 +3,7 @@
 import { Capacitor } from '@capacitor/core'
 import { QueueStrategy, TextToSpeech } from '@capacitor-community/text-to-speech'
 import OpenAI from 'openai'
+import { t } from '../i18n'
 import { resolveAccent } from './languages'
 import type { Session } from './session'
 import type { Settings } from './settings'
@@ -10,24 +11,23 @@ import type { Settings } from './settings'
 // gpt-4o-mini-tts는 2027-01-06 종료 예정. 그 뒤로는 기기 음성만 쓰거나 다른 TTS로 옮겨야 한다.
 export const TTS_MODEL = 'gpt-4o-mini-tts'
 
-export const TTS_ENGINES = [
-  { id: 'device', label: '기기 내장 (무료)' },
-  { id: 'openai', label: 'OpenAI (고품질·유료)' },
-] as const
+/** 화면 이름은 i18n의 tts.<id> */
+export const TTS_ENGINES = ['device', 'openai'] as const
 
-export type TtsEngine = (typeof TTS_ENGINES)[number]['id']
+export type TtsEngine = (typeof TTS_ENGINES)[number]
 
 // OpenAI 목소리는 국적이 정해져 있지 않다(기본은 미국식 영어로 들림).
 // 그래서 목소리(음색)와 억양(국적)을 따로 고르게 하고, 억양은 TTS 지시문으로 입힌다. 억양 목록은 languages.ts
+// gender·style은 i18n의 voice.<값>으로 화면 언어에 맞춰 보여 준다
 export const VOICES = [
-  { id: 'marin', label: 'Marin · 여성 · 자연스러운' },
-  { id: 'cedar', label: 'Cedar · 남성 · 자연스러운' },
-  { id: 'coral', label: 'Coral · 여성 · 밝은' },
-  { id: 'sage', label: 'Sage · 여성 · 차분한' },
-  { id: 'shimmer', label: 'Shimmer · 여성 · 부드러운' },
-  { id: 'ash', label: 'Ash · 남성 · 또렷한' },
-  { id: 'verse', label: 'Verse · 남성 · 표현력 있는' },
-  { id: 'ballad', label: 'Ballad · 남성 · 잔잔한' },
+  { id: 'marin', name: 'Marin', gender: 'female', style: 'natural' },
+  { id: 'cedar', name: 'Cedar', gender: 'male', style: 'natural' },
+  { id: 'coral', name: 'Coral', gender: 'female', style: 'bright' },
+  { id: 'sage', name: 'Sage', gender: 'female', style: 'calm' },
+  { id: 'shimmer', name: 'Shimmer', gender: 'female', style: 'soft' },
+  { id: 'ash', name: 'Ash', gender: 'male', style: 'clear' },
+  { id: 'verse', name: 'Verse', gender: 'male', style: 'expressive' },
+  { id: 'ballad', name: 'Ballad', gender: 'male', style: 'gentle' },
 ] as const
 
 export function speechStyle(settings: Settings, session?: Session) {
@@ -83,7 +83,7 @@ async function speakDevice(settings: Settings, text: string, onStart?: () => voi
     endDevice = null
     return
   }
-  if (!('speechSynthesis' in window)) throw new Error('이 브라우저는 음성 읽기를 지원하지 않아요')
+  if (!('speechSynthesis' in window)) throw new Error(t('err.noSpeech'))
   const utter = new SpeechSynthesisUtterance(text)
   if (lang) {
     utter.lang = lang
