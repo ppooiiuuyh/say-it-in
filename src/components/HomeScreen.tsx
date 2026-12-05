@@ -54,9 +54,9 @@ export function HomeScreen({
     <div className="mx-auto flex h-full max-w-2xl flex-col bg-white shadow-sm">
       <header className="flex items-center justify-end gap-1 px-4 pt-3 pb-1">
         {/* 앱 로고(둥근 네모 안 말풍선)와 이름. 높이는 오른쪽 계정 표시(h-8)에 맞춘다 */}
-        <span className="mr-auto flex h-8 items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand-600">
-            <svg viewBox="28 30 52 52" className="h-5 w-5" aria-hidden>
+        <span className="mr-auto flex h-8 items-center gap-1.5">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-600">
+            <svg viewBox="28 30 52 52" className="h-[18px] w-[18px]" aria-hidden>
               <path
                 fill="#fff"
                 d="M44 32h20a14 14 0 0 1 14 14v10a14 14 0 0 1-14 14H50l-14 10 2-10.6A14 14 0 0 1 30 56V46a14 14 0 0 1 14-14z"
@@ -68,7 +68,7 @@ export function HomeScreen({
               </g>
             </svg>
           </span>
-          <span className="text-lg font-bold tracking-tight">Say It In</span>
+          <span className="text-base font-bold tracking-tight">Say It In</span>
         </span>
         <AccountBadge onUpgrade={onOpenPlans} onAccount={onOpenSettings} compact />
         <IconButton label={t('common.notes')} onClick={onOpenNotebook} className="ml-1">
