@@ -144,6 +144,7 @@ export default function App() {
 
     return (
       <HomeScreen
+        settings={settings}
         keyStatus={keyStatus}
         onNewSession={() => {
           setSession(null)

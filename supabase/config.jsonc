@@ -449,6 +449,12 @@
     }
   },
 
+  // Edge Function ai는 직접 사용자 토큰을 확인하고, 매일 제안 생성(pg_cron)은 Vault 비밀값으로 확인한다.
+  // 그래서 게이트웨이의 JWT 검사는 끈다(cron 호출에는 사용자 JWT가 없다).
+  "functions": {
+    "ai": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Say It In 로고: 말풍선 + 점 세 개 (public/logo.svg와 같은 모양). 아이콘 전경과 시작 화면에 쓴다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#3D55E6"
+        android:pathData="M44,32h20a14,14 0,0 1,14 14v10a14,14 0,0 1,-14 14H50l-14,10 2,-10.6A14,14 0,0 1,30 56V46a14,14 0,0 1,14 -14z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,51a4,4 0,1 0,8 0a4,4 0,1 0,-8 0zM50,51a4,4 0,1 0,8 0a4,4 0,1 0,-8 0zM62,51a4,4 0,1 0,8 0a4,4 0,1 0,-8 0z" />
+</vector>

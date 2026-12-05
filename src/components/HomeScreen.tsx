@@ -1,12 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { keyUsable, type KeyStatus } from '../lib/apiKey'
-import { averageScore, deleteSession, listSessions, type SavedSession } from '../lib/history'
+import { fetchSuggestions, openSuggestion, serverMode, type Suggestion } from '../lib/backend'
+import { averageScore, deleteSession, getSession, listSessions, type SavedSession } from '../lib/history'
+import { seedExplanation, type Explanation } from '../lib/openai'
+import { toneLabel, vocabLabel, type Session } from '../lib/session'
+import type { Settings } from '../lib/settings'
 import { FREE_HISTORY_LIMIT, historyLimit, usePlan } from '../lib/plan'
 import { AccountBadge } from './AccountBadge'
 import { IconButton, NotebookIcon, SettingsIcon } from './icons'
 import { languageName, relativeTime, useT } from '../i18n'
 
 type Props = {
+  settings: Settings
   /** 키가 없거나 거절되면 새 대화를 막고 설정을 강조한다 */
   keyStatus: KeyStatus
   onNewSession: () => void
@@ -18,7 +23,15 @@ type Props = {
 }
 
 /** 홈: 노트·설정, 최근 대화 기록, 하단 새 대화 시작 */
-export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, onOpenSettings, onOpenPlans }: Props) {
+export function HomeScreen({
+  settings,
+  keyStatus,
+  onNewSession,
+  onResume,
+  onOpenNotebook,
+  onOpenSettings,
+  onOpenPlans,
+}: Props) {
   // 홈을 열 때 한 번 읽는다 (채팅에서 돌아오면 화면이 새로 그려진다)
   const [sessions, setSessions] = useState(listSessions)
   const t = useT()
@@ -60,13 +73,7 @@ export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, 
       </header>
 
       <main className="flex-1 space-y-6 overflow-y-auto px-5 py-3">
-        {/* 오늘의 대화 제안: 서버가 매일 언어 조합·수준별로 미리 만들어 둘 예정 (TODO(제안): 생성기·API) */}
-        <section>
-          <h2 className="mb-2 font-bold">{t('home.suggestions')}</h2>
-          <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-400">
-            {t('home.suggestionsSoon')}
-          </p>
-        </section>
+        {serverMode && <Suggestions settings={settings} onOpen={onResume} />}
 
         <section>
           <h2 className="mb-2 font-bold">{t('home.history')}</h2>
@@ -138,5 +145,123 @@ export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, 
         </button>
       </footer>
     </div>
+  )
+}
+
+// 같은 날·같은 조합이면 홈을 다시 열어도 다시 부르지 않는다
+const suggestionCache = new Map<string, Suggestion[]>()
+const kstDay = () => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)
+
+/** 오늘의 대화 제안: 내 연습 언어·수준에 맞는 3개. 누르면 앞부분이 채워진 대화로 바로 들어간다 */
+function Suggestions({ settings, onOpen }: { settings: Settings; onOpen: (saved: SavedSession) => void }) {
+  const t = useT()
+  const { targetLanguage, level, nativeLanguage } = settings
+  const cacheKey = `${kstDay()}|${targetLanguage}|${level}|${nativeLanguage}`
+  // 불러온 결과는 조합 키와 함께 둔다. 설정이 바뀌면 키가 달라져 다시 불러온다
+  const [result, setResult] = useState<{ key: string; list?: Suggestion[]; failed?: boolean } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [opening, setOpening] = useState<string | null>(null)
+  const [openError, setOpenError] = useState('')
+  const current = result?.key === cacheKey ? result : null
+  const list = suggestionCache.get(cacheKey) ?? current?.list ?? null
+  const failed = !list && !!current?.failed
+
+  useEffect(() => {
+    if (suggestionCache.has(cacheKey)) return
+    let alive = true
+    fetchSuggestions(targetLanguage, level, nativeLanguage)
+      .then((items) => {
+        // 빈 목록은 아직 만드는 중이거나 실패한 것: 저장하지 않고 다시 시도할 수 있게 한다
+        if (!items.length) throw new Error('empty')
+        suggestionCache.set(cacheKey, items)
+        if (alive) setResult({ key: cacheKey, list: items })
+      })
+      .catch(() => alive && setResult({ key: cacheKey, failed: true }))
+    return () => {
+      alive = false
+    }
+  }, [cacheKey, targetLanguage, level, nativeLanguage, attempt])
+
+  const open = async (s: Suggestion) => {
+    if (opening) return
+    // 이미 시작한 제안이면 이어 한다
+    const id = `suggestion-${s.id}-${nativeLanguage}`
+    const existing = getSession(id)
+    if (existing) return onOpen(existing)
+    setOpening(s.id)
+    setOpenError('')
+    try {
+      const data = await openSuggestion(s.id, nativeLanguage)
+      for (const [text, value] of Object.entries(data.explanations)) {
+        seedExplanation(settings, text, value as Explanation)
+      }
+      const now = Date.now()
+      onOpen({
+        id,
+        createdAt: now,
+        updatedAt: now,
+        nativeLanguage,
+        targetLanguage,
+        session: data.session as Session,
+        messages: data.messages,
+        feedbacks: {},
+      })
+    } catch {
+      setOpenError(t('home.openFailed'))
+    } finally {
+      setOpening(null)
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="mb-2 font-bold">{t('home.suggestions')}</h2>
+      {failed ? (
+        <p className="py-4 text-center text-sm text-slate-400">
+          {t('home.suggestionsError')}{' '}
+          <button
+            onClick={() => {
+              setResult(null)
+              setAttempt((n) => n + 1)
+            }}
+            className="font-medium text-brand-700 underline"
+          >
+            {t('home.retry')}
+          </button>
+        </p>
+      ) : !list ? (
+        <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-400">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-brand-500" />
+          {t('home.suggestionsLoading')}
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {list.map((s) => (
+            <li key={s.id}>
+              <button
+                onClick={() => open(s)}
+                disabled={!!opening}
+                className="w-full rounded-2xl border border-brand-100 bg-brand-50/60 px-4 py-3 text-left transition hover:border-brand-500 disabled:opacity-60"
+              >
+                <div className="font-semibold">{s.title}</div>
+                <div className="mt-1 text-xs text-slate-500">
+                  {opening === s.id ? (
+                    <span className="inline-flex items-center gap-1.5 text-brand-700">
+                      <span className="h-3 w-3 animate-spin rounded-full border-2 border-brand-100 border-t-brand-500" />
+                      {t('home.opening')}
+                    </span>
+                  ) : (
+                    <>
+                      {toneLabel(s.tone as Session['tone'])} · {vocabLabel(s.vocabLevel as Session['vocabLevel'])}
+                    </>
+                  )}
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {openError && <p className="mt-2 text-center text-xs text-red-600">{openError}</p>}
+    </section>
   )
 }

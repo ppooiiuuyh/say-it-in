@@ -111,11 +111,7 @@ export function suggestFromNative(settings: Settings, session: Session, history:
   })
 }
 
-export type Feedback = {
-  score: number
-  corrected: string
-  comments: string[]
-}
+export type Feedback = { score: number; corrected: string; comments: string[] }
 
 /** 내 답변 평가·피드백 */
 export function evaluateReply(settings: Settings, session: Session, history: ChatMessage[], reply: string) {
@@ -167,6 +163,14 @@ function writeStore(key: string, value: Explanation) {
 /** 이미 뽑아 둔 해설이 있으면 바로 돌려준다(없으면 null) */
 export function cachedExplanation(settings: Settings, text: string): Explanation | null {
   return readStore()[explainKey(settings, text)] ?? null
+}
+
+/** 서버가 미리 만든 해설(오늘의 대화 제안)을 기기 캐시에 넣어 둔다. 다시 요청하지 않게 */
+export function seedExplanation(settings: Settings, text: string, value: Explanation) {
+  if (!value || !Array.isArray(value.grammar)) return
+  const key = explainKey(settings, text)
+  if (readStore()[key]) return
+  writeStore(key, value)
 }
 
 /** 제안 문구 해설: 구조, 문법, 단어. 한 번 뽑은 문장은 기기에 저장해 두고 다시 요청하지 않는다 */

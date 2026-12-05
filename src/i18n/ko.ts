@@ -17,7 +17,11 @@ export const ko = {
   'home.deleteConfirm': '"{title}" 대화 기록을 지울까요? 되돌릴 수 없어요.',
   'home.empty': '아직 대화가 없어요.',
   'home.suggestions': '오늘의 대화 제안',
-  'home.suggestionsSoon': '매일 새로운 대화를 준비해 둘게요. 곧 만나요!',
+  'home.suggestionsLoading': '오늘의 대화를 준비하고 있어요…',
+  'home.suggestionsError': '제안을 불러오지 못했어요.',
+  'home.retry': '다시 시도',
+  'home.opening': '대화를 여는 중…',
+  'home.openFailed': '대화를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.',
   'home.history': '나의 대화 기록',
   'home.hiddenNote':
     '무료 이용 중에는 최근 대화 {limit}개까지만 볼 수 있어요. 이전 대화 {count}개는 구독하면 다시 볼 수 있어요 ›',

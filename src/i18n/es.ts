@@ -15,7 +15,11 @@ export const es: Messages = {
   'home.deleteConfirm': '¿Eliminar la conversación «{title}»? No se puede deshacer.',
   'home.empty': 'Todavía no tienes conversaciones.',
   'home.suggestions': 'Propuestas de hoy',
-  'home.suggestionsSoon': 'Cada día tendrás conversaciones nuevas listas para practicar. ¡Muy pronto!',
+  'home.suggestionsLoading': 'Preparando las conversaciones de hoy…',
+  'home.suggestionsError': 'No pudimos cargar las sugerencias de hoy.',
+  'home.retry': 'Reintentar',
+  'home.opening': 'Abriendo…',
+  'home.openFailed': 'No pudimos abrir esta conversación. Inténtalo de nuevo en un momento.',
   'home.history': 'Mis conversaciones',
   'home.hiddenNote':
     'Con el plan gratuito ves tus {limit} conversaciones más recientes. Suscríbete para recuperar {count} anteriores ›',

@@ -15,7 +15,11 @@ export const fr: Messages = {
   'home.deleteConfirm': 'Supprimer la conversation « {title} » ? Cette action est définitive.',
   'home.empty': 'Aucune conversation pour le moment.',
   'home.suggestions': 'Suggestions du jour',
-  'home.suggestionsSoon': 'Chaque jour, de nouvelles conversations prêtes pour vous. Bientôt disponible !',
+  'home.suggestionsLoading': 'Préparation des conversations du jour…',
+  'home.suggestionsError': 'Impossible de charger les suggestions du jour.',
+  'home.retry': 'Réessayer',
+  'home.opening': 'Ouverture…',
+  'home.openFailed': "Impossible d'ouvrir cette conversation. Réessayez dans un instant.",
   'home.history': 'Mes conversations',
   'home.hiddenNote':
     'L’offre gratuite affiche vos {limit} dernières conversations. Abonnez-vous pour retrouver les {count} plus anciennes ›',

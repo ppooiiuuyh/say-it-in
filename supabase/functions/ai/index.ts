@@ -4,6 +4,16 @@
 // 파싱·화면 표시는 앱이 한다.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { AI_TASKS, buildPrompt, type AiRequest } from '../_shared/prompts.ts'
+import {
+  dailyPrompt,
+  LANGUAGE_IDS,
+  LEVEL_IDS,
+  localePrompt,
+  SUGGESTIONS_PER_DAY,
+  turnsPrompt,
+  type Brief,
+  type Turn,
+} from '../_shared/suggestions.ts'
 
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY') ?? ''
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
@@ -51,7 +61,7 @@ const MAX_TURNS = 40
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
@@ -173,6 +183,306 @@ function outputText(res: OpenAIResponse) {
     .join('')
 }
 
+// ── 오늘의 대화 제안 ──
+// 매일 상황만 미리 만들고(cron → action 'daily'), 앞부분 대화·사용자 언어별 설명은 처음 열 때 만들어 저장한다.
+// 같은 것을 동시에 처음 열면 먼저 온 요청이 잠금을 잡고 만들고, 나머지는 결과가 저장될 때까지 기다린다.
+const LOCK_STALE_MS = 90_000
+const WAIT_MS = 60_000
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const staleCutoff = () => new Date(Date.now() - LOCK_STALE_MS).toISOString()
+
+/** 기다리며 다시 확인. 결과가 생기면 돌려주고, 시간이 지나면 null */
+async function waitFor<T>(check: () => Promise<T | null>): Promise<T | null> {
+  const until = Date.now() + WAIT_MS
+  while (Date.now() < until) {
+    const value = await check()
+    if (value) return value
+    await sleep(1500)
+  }
+  return null
+}
+
+/** 제안 생성용 OpenAI 호출. 비용은 사용자 없이(user_id null) ai_usage에 남긴다 */
+/** 깨진 JSON이 오면 한 번 더 만든다 */
+async function generate<T>(task: string, prompt: { instructions: string; input: string }, logInput: string) {
+  try {
+    return await generateOnce<T>(task, prompt, logInput)
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e
+    console.error('bad json, retrying', task, logInput)
+    return await generateOnce<T>(task, prompt, logInput)
+  }
+}
+
+async function generateOnce<T>(task: string, prompt: { instructions: string; input: string }, logInput: string) {
+  const model = ALLOWED_MODELS[0]
+  const started = Date.now()
+  const res = await fetch('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+    // json_object: 모델이 괄호를 틀려 깨진 JSON을 내는 일을 막는다
+    body: JSON.stringify({
+      model,
+      instructions: prompt.instructions,
+      // json_object 형식은 input에 'JSON'이라는 말이 있어야 한다
+      input: `${prompt.input}\n\n(Respond in JSON.)`,
+      reasoning: { effort: 'low' },
+      text: { format: { type: 'json_object' } },
+    }),
+  })
+  const base = { user_id: null, task, model, input: logInput, latency_ms: 0 }
+  if (!res.ok) {
+    const detail = await res.text()
+    await admin
+      .from('ai_usage')
+      .insert({
+        ...base,
+        latency_ms: Date.now() - started,
+        ok: false,
+        error: `openai ${res.status}: ${detail.slice(0, 500)}`,
+      })
+    throw new Error(`openai ${res.status}`)
+  }
+  const result = (await res.json()) as OpenAIResponse
+  const text = outputText(result)
+  await admin
+    .from('ai_usage')
+    .insert({
+      ...base,
+      latency_ms: Date.now() - started,
+      output: text,
+      input_tokens: result.usage?.input_tokens ?? 0,
+      output_tokens: result.usage?.output_tokens ?? 0,
+      reasoning_tokens: result.usage?.output_tokens_details?.reasoning_tokens ?? 0,
+    })
+  return JSON.parse(text) as T
+}
+
+type ScenarioRow = {
+  id: string
+  day: string
+  target_language: string
+  level: string
+  idx: number
+  brief: Brief
+  turns: Turn[] | null
+}
+
+const kstToday = () => new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 10)
+
+async function scenariosOf(day: string, target: string, level: string) {
+  const { data } = await admin
+    .from('daily_scenarios')
+    .select('id, day, target_language, level, idx, brief, turns')
+    .eq('day', day)
+    .eq('target_language', target)
+    .eq('level', level)
+    .order('idx')
+  return (data ?? []) as ScenarioRow[]
+}
+
+/** 오늘의 상황 3개를 돌려준다. 없으면 만든다(잠금) */
+async function ensureDaily(target: string, level: string) {
+  const day = kstToday()
+  const existing = await scenariosOf(day, target, level)
+  if (existing.length >= SUGGESTIONS_PER_DAY) return existing
+
+  // 잠금 잡기: 처음이면 insert, 오래된 잠금(실패한 생성)이면 넘겨받는다
+  const { data: inserted } = await admin
+    .from('daily_batches')
+    .upsert(
+      { day, target_language: target, level },
+      { onConflict: 'day,target_language,level', ignoreDuplicates: true },
+    )
+    .select()
+  let mine = !!inserted?.length
+  if (!mine) {
+    const { data: taken } = await admin
+      .from('daily_batches')
+      .update({ locked_at: new Date().toISOString() })
+      .eq('day', day)
+      .eq('target_language', target)
+      .eq('level', level)
+      .eq('done', false)
+      .lt('locked_at', staleCutoff())
+      .select()
+    mine = !!taken?.length
+  }
+  if (!mine) {
+    return (
+      (await waitFor(async () => {
+        const rows = await scenariosOf(day, target, level)
+        return rows.length >= SUGGESTIONS_PER_DAY ? rows : null
+      })) ?? []
+    )
+  }
+
+  // 최근 7일 상황은 피한다
+  const since = new Date(Date.now() + KST_OFFSET_MS - 7 * 86_400_000).toISOString().slice(0, 10)
+  const { data: recentRows } = await admin
+    .from('daily_scenarios')
+    .select('brief')
+    .eq('target_language', target)
+    .eq('level', level)
+    .gte('day', since)
+  const recent = (recentRows ?? []).map((r) => (r.brief as Brief).situation)
+  const out = await generate<{ scenarios: Brief[] }>(
+    'daily_scenarios',
+    dailyPrompt(target, level, recent),
+    `${target}|${level}`,
+  )
+  const rows = out.scenarios
+    .slice(0, SUGGESTIONS_PER_DAY)
+    .map((brief, idx) => ({ day, target_language: target, level, idx, brief }))
+  const { error } = await admin.from('daily_scenarios').upsert(rows, { onConflict: 'day,target_language,level,idx' })
+  if (error) throw error
+  await admin
+    .from('daily_batches')
+    .update({ done: true })
+    .eq('day', day)
+    .eq('target_language', target)
+    .eq('level', level)
+  return await scenariosOf(day, target, level)
+}
+
+async function scenarioById(id: string) {
+  const { data } = await admin
+    .from('daily_scenarios')
+    .select('id, day, target_language, level, idx, brief, turns')
+    .eq('id', id)
+    .maybeSingle()
+  return data as ScenarioRow | null
+}
+
+/** 앞부분 대화(연습 언어). 없으면 만든다(잠금) */
+async function ensureTurns(s: ScenarioRow): Promise<Turn[]> {
+  if (s.turns) return s.turns
+  const { data: taken } = await admin
+    .from('daily_scenarios')
+    .update({ turns_locked_at: new Date().toISOString() })
+    .eq('id', s.id)
+    .is('turns', null)
+    .or(`turns_locked_at.is.null,turns_locked_at.lt."${staleCutoff()}"`)
+    .select('id')
+  if (!taken?.length) {
+    const turns = await waitFor(async () => (await scenarioById(s.id))?.turns ?? null)
+    if (!turns) throw new Error('turns timeout')
+    return turns
+  }
+  const out = await generate<{ turns: Turn[] }>(
+    'suggestion_turns',
+    turnsPrompt(s.target_language, s.level, s.brief),
+    s.id,
+  )
+  const turns = out.turns
+    .filter((t) => (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string')
+    .slice(0, 7)
+  await admin.from('daily_scenarios').update({ turns }).eq('id', s.id)
+  return turns
+}
+
+type LocaleContent = {
+  scene: { description: string; myRole: string; partnerRole: string; goal: string }
+  lines: { translation: string; explanation: Record<string, unknown> }[]
+}
+
+/** 사용자 언어별 장면·번역·설명. 없으면 만든다(잠금) */
+async function ensureLocale(s: ScenarioRow, turns: Turn[], native: string): Promise<LocaleContent> {
+  const read = async () => {
+    const { data } = await admin
+      .from('daily_scenario_locales')
+      .select('content, locked_at')
+      .eq('scenario_id', s.id)
+      .eq('native_language', native)
+      .maybeSingle()
+    return data as { content: LocaleContent | null; locked_at: string } | null
+  }
+  const current = await read()
+  if (current?.content) return current.content
+
+  let mine = false
+  if (!current) {
+    const { data } = await admin
+      .from('daily_scenario_locales')
+      .upsert(
+        { scenario_id: s.id, native_language: native },
+        { onConflict: 'scenario_id,native_language', ignoreDuplicates: true },
+      )
+      .select()
+    mine = !!data?.length
+  } else if (current.locked_at < staleCutoff()) {
+    const { data } = await admin
+      .from('daily_scenario_locales')
+      .update({ locked_at: new Date().toISOString() })
+      .eq('scenario_id', s.id)
+      .eq('native_language', native)
+      .is('content', null)
+      .lt('locked_at', staleCutoff())
+      .select()
+    mine = !!data?.length
+  }
+  if (!mine) {
+    const content = await waitFor(async () => (await read())?.content ?? null)
+    if (!content) throw new Error('locale timeout')
+    return content
+  }
+  const content = await generate<LocaleContent>(
+    'suggestion_locale',
+    localePrompt(s.target_language, s.level, native, s.brief, turns),
+    `${s.id}|${native}`,
+  )
+  await admin.from('daily_scenario_locales').update({ content }).eq('scenario_id', s.id).eq('native_language', native)
+  return content
+}
+
+type SuggestBody = {
+  action?: string
+  targetLanguage?: unknown
+  level?: unknown
+  nativeLanguage?: unknown
+  id?: unknown
+}
+
+/** 홈 목록: 내 연습 언어·수준의 오늘 제안 3개 (제목은 내 언어) */
+async function listSuggestions(body: SuggestBody) {
+  const target = String(body.targetLanguage)
+  const level = String(body.level)
+  const native = String(body.nativeLanguage)
+  if (!LANGUAGE_IDS.includes(target) || !LEVEL_IDS.includes(level)) return json(200, { suggestions: [] })
+  const rows = await ensureDaily(target, level)
+  return json(200, {
+    suggestions: rows.map((r) => ({
+      id: r.id,
+      title: r.brief.titles?.[native] ?? r.brief.titles?.English ?? r.brief.situation,
+      tone: r.brief.tone,
+      vocabLevel: r.brief.vocabLevel,
+    })),
+  })
+}
+
+/** 제안 열기: 장면 + 앞부분 대화(번역) + 문장별 설명 */
+async function openSuggestion(body: SuggestBody) {
+  const native = String(body.nativeLanguage)
+  if (typeof body.id !== 'string' || !LANGUAGE_IDS.includes(native)) return json(400, { error: 'bad_request' })
+  const s = await scenarioById(body.id)
+  if (!s) return json(404, { error: 'not_found' })
+  const turns = await ensureTurns(s)
+  const locale = await ensureLocale(s, turns, native)
+  return json(200, {
+    session: {
+      situation: s.brief.titles?.[native] ?? s.brief.situation,
+      tone: s.brief.tone,
+      vocabLevel: s.brief.vocabLevel,
+      scene: locale.scene,
+    },
+    messages: turns.map((t, i) => ({ ...t, translation: locale.lines[i]?.translation })),
+    explanations: Object.fromEntries(
+      turns.map((t, i) => [t.content, { ...locale.lines[i]?.explanation, translation: locale.lines[i]?.translation }]),
+    ),
+  })
+}
+
 type TtsBody = {
   text?: unknown
   voice?: unknown
@@ -238,6 +548,29 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' })
   if (!OPENAI_API_KEY) return json(500, { error: 'server_not_configured' })
 
+  // 매일 제안 생성 (pg_cron이 부른다. 사용자 대신 DB Vault의 비밀값으로 확인)
+  const cronSecret = request.headers.get('x-cron-secret')
+  if (cronSecret) {
+    const { data: ok, error: verifyError } = await admin.rpc('verify_cron_secret', { secret: cronSecret })
+    if (verifyError) {
+      console.error('cron secret check failed', verifyError)
+      return json(500, { error: 'verify_failed' })
+    }
+    if (!ok) return json(401, { error: 'bad_cron_secret' })
+    const body = (await request.json().catch(() => ({}))) as SuggestBody
+    if (body.action !== 'daily') return json(400, { error: 'bad_request' })
+    const target = String(body.targetLanguage)
+    const level = String(body.level)
+    if (!LANGUAGE_IDS.includes(target) || !LEVEL_IDS.includes(level)) return json(400, { error: 'bad_request' })
+    try {
+      const rows = await ensureDaily(target, level)
+      return json(200, { count: rows.length })
+    } catch (e) {
+      console.error('daily generation failed', target, level, e)
+      return json(500, { error: 'generation_failed' })
+    }
+  }
+
   // 1) 로그인 사용자 확인
   const token = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
   if (!token) return json(401, { error: 'unauthorized' })
@@ -256,6 +589,18 @@ Deno.serve(async (request) => {
   }
   // 한도 조회 (구독 페이지·남은 횟수 표시용). AI는 부르지 않는다
   if ((body as { action?: string }).action === 'limits') return json(200, await limitsFor(user, deviceHashOf(body)))
+  // 오늘의 대화 제안 (목록·열기). 만든 결과는 모두가 같이 쓰는 캐시라 사용자 한도에는 세지 않는다
+  const action = (body as { action?: string }).action
+  if (action === 'suggestions' || action === 'suggestion') {
+    try {
+      return action === 'suggestions'
+        ? await listSuggestions(body as SuggestBody)
+        : await openSuggestion(body as SuggestBody)
+    } catch (e) {
+      console.error('suggestion failed', e)
+      return json(502, { error: 'upstream' })
+    }
+  }
   // 고품질 음성 (구독자만)
   if ((body as { action?: string }).action === 'tts') return await tts(user, body as TtsBody)
   if (!valid(body.request)) return json(400, { error: 'bad_request' })
@@ -321,17 +666,19 @@ Deno.serve(async (request) => {
   })
   // 4) 기록 (실패한 호출도 남긴다. 기록이 실패해도 응답은 돌려준다)
   const log = async (fields: Record<string, unknown>) => {
-    const { error } = await admin.from('ai_usage').insert({
-      user_id: user.id,
-      session_id: sessionId,
-      device_hash: deviceHash,
-      platform,
-      task: req.task,
-      model,
-      input: newInput(req),
-      latency_ms: Date.now() - started,
-      ...fields,
-    })
+    const { error } = await admin
+      .from('ai_usage')
+      .insert({
+        user_id: user.id,
+        session_id: sessionId,
+        device_hash: deviceHash,
+        platform,
+        task: req.task,
+        model,
+        input: newInput(req),
+        latency_ms: Date.now() - started,
+        ...fields,
+      })
     if (error) console.error('usage log failed', error)
   }
 

@@ -15,7 +15,11 @@ export const de: Messages = {
   'home.deleteConfirm': 'Gespräch „{title}“ löschen? Das lässt sich nicht rückgängig machen.',
   'home.empty': 'Noch keine Gespräche.',
   'home.suggestions': 'Vorschläge für heute',
-  'home.suggestionsSoon': 'Jeden Tag neue Gespräche, bereit zum Üben. Bald verfügbar!',
+  'home.suggestionsLoading': 'Die heutigen Gespräche werden vorbereitet …',
+  'home.suggestionsError': 'Die Vorschläge für heute konnten nicht geladen werden.',
+  'home.retry': 'Erneut versuchen',
+  'home.opening': 'Wird geöffnet …',
+  'home.openFailed': 'Das Gespräch konnte nicht geöffnet werden. Bitte versuch es gleich noch einmal.',
   'home.history': 'Meine Gespräche',
   'home.hiddenNote':
     'Im kostenlosen Plan siehst du deine letzten {limit} Gespräche. Mit Abo bekommst du {count} ältere zurück ›',

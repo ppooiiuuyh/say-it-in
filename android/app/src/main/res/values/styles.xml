@@ -16,7 +16,11 @@
     </style>
 
 
+    <!-- 시스템 시작 화면(Android 12+ SplashScreen): 흰 바탕에 로고. 웹 화면이 뜨면 index.html의 애니메이션 시작 화면이 이어받는다 -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">#FFFFFF</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_logo</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:background">#FFFFFF</item>
     </style>
 </resources>

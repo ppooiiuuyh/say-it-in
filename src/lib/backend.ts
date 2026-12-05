@@ -165,6 +165,42 @@ export async function serverSpeech(opts: { text: string; voice: string; instruct
   return new Blob([data], { type: 'audio/mpeg' })
 }
 
+// ── 오늘의 대화 제안 ──
+// 서버가 매일 연습 언어 × 수준마다 상황 3개를 만들어 둔다. 앞부분 대화와 내 언어 설명은 처음 여는 사람이 열 때 만들어져 저장된다.
+export type Suggestion = { id: string; title: string; tone: string; vocabLevel: string }
+export type OpenedSuggestion = {
+  session: {
+    situation: string
+    tone: string
+    vocabLevel: string
+    scene: { description: string; myRole: string; partnerRole: string; goal: string }
+  }
+  messages: { role: 'user' | 'assistant'; content: string; translation?: string }[]
+  /** 문장 → 해설(번역 포함) */
+  explanations: Record<string, unknown>
+}
+
+/** 내 연습 언어·수준의 오늘 제안 (서버 모드가 아니면 빈 목록) */
+export async function fetchSuggestions(targetLanguage: string, level: string, nativeLanguage: string) {
+  if (!serverMode) return []
+  await ensureSession()
+  const { data, error } = await supabase().functions.invoke<{ suggestions: Suggestion[] }>('ai', {
+    body: { action: 'suggestions', targetLanguage, level, nativeLanguage },
+  })
+  if (error) throw error
+  return data?.suggestions ?? []
+}
+
+/** 제안 열기: 장면, 앞부분 대화(번역), 문장별 해설 */
+export async function openSuggestion(id: string, nativeLanguage: string) {
+  await ensureSession()
+  const { data, error } = await supabase().functions.invoke<OpenedSuggestion>('ai', {
+    body: { action: 'suggestion', id, nativeLanguage },
+  })
+  if (error || !data) throw error ?? new Error('no suggestion')
+  return data
+}
+
 /** 오늘 무료 한도와 사용량 (서버 모드가 아니면 null) */
 export async function fetchLimits(): Promise<Limits | null> {
   if (!serverMode) return null

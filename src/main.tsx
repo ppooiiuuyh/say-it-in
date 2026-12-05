@@ -17,3 +17,17 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// 시작 화면 닫기: 앱을 그린 뒤, 로고 애니메이션이 한 번 보일 만큼(시작 후 0.9초)만 기다렸다가 흐리게 사라진다.
+// 로딩이 더 길면 그만큼 더 보이고, 동작 줄이기 설정이면 바로 닫는다
+const splash = document.getElementById('splash')
+if (splash) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const wait = reduce ? 0 : Math.max(0, 900 - performance.now())
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      splash.classList.add('hide')
+      setTimeout(() => splash.remove(), reduce ? 0 : 300)
+    }, wait),
+  )
+}
