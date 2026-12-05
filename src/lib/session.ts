@@ -25,7 +25,7 @@ export type Session = {
 }
 
 /** 상황 예시 (문구는 화면 언어로. AI에는 고른 문구가 그대로 상황으로 간다) */
-export const SITUATION_PRESETS = ['cafe', 'intro', 'directions', 'hotel', 'meeting', 'weekend'] as const
+export const SITUATION_PRESETS = ['cafe', 'intro', 'directions', 'hotel', 'meeting', 'weekend', 'chitchat'] as const
 
 export function presetLabel(id: (typeof SITUATION_PRESETS)[number]) {
   return t(`preset.${id}` as MessageKey)

@@ -94,6 +94,7 @@ export const es: Messages = {
   'preset.hotel': 'Hacer el check-in en un hotel',
   'preset.meeting': 'Dar tu opinión en una reunión de trabajo',
   'preset.weekend': 'Hacer planes de fin de semana con un amigo',
+  'preset.chitchat': 'Charla tonta con un amigo',
 
   'tone.casual': 'Informal · entre amigos',
   'tone.friendly': 'Cercano',
