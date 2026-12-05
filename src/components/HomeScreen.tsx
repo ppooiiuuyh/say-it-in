@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { keyUsable, type KeyStatus } from '../lib/apiKey'
 import { averageScore, deleteSession, listSessions, type SavedSession } from '../lib/history'
+import { FREE_HISTORY_LIMIT, historyLimit } from '../lib/plan'
 
 type Props = {
   /** 키가 없거나 거절되면 새 대화를 막고 설정을 강조한다 */
@@ -26,7 +27,10 @@ function relativeTime(ms: number) {
 export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, onOpenSettings }: Props) {
   // 홈을 열 때 한 번 읽는다 (채팅에서 돌아오면 화면이 새로 그려진다)
   const [sessions, setSessions] = useState(listSessions)
-  const recent = sessions.filter((s) => s.messages.length > 0)
+  const all = sessions.filter((s) => s.messages.length > 0)
+  // 무료는 최근 대화 몇 개만 보여 주고 이어 할 수 있다
+  const recent = all.slice(0, historyLimit())
+  const hidden = all.length - recent.length
 
   const canStart = keyUsable(keyStatus)
   const needsKey = keyStatus === 'missing' || keyStatus === 'invalid'
@@ -104,6 +108,12 @@ export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, 
                 )
               })}
             </ul>
+            {hidden > 0 && (
+              <p className="mt-3 text-center text-xs text-slate-400">
+                무료 이용 중에는 최근 대화 {FREE_HISTORY_LIMIT}개까지만 볼 수 있어요. 이전 대화 {hidden}개는 구독하면
+                다시 볼 수 있어요.
+              </p>
+            )}
           </section>
         )}
       </main>
