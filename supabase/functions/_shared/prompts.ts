@@ -70,9 +70,12 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
             `Do not reuse anything from the current scene except the learner's requests in the thread. `
           : `If the learner asked for changes in the thread, revise the current scene to reflect all of them. `) +
         (fresh
-          ? `Avoid the most obvious, cliché take on this situation (the first idea anyone would think of). ` +
-            `For variety, pick ONE of these random seeds that fits the situation and build the core topic or premise around it ` +
-            `(ignore the others; if none fits, invent something equally unexpected): ${pickSeeds(4).join(', ')}. `
+          ? `Avoid the most obvious, cliché take on this situation (the first idea anyone would think of), ` +
+            `but keep it believable: something real people would genuinely run into or argue about, specific and fun to talk through, ` +
+            `never random or absurd for its own sake. ` +
+            `If the situation is a chat, debate, or small talk, build the topic from this idea, as the kind of ` +
+            `pointless-but-heated argument friends really have: ${pick(TOPIC_IDEAS)}. ` +
+            `Otherwise, use this angle for the scene: ${pick(SCENE_ANGLES)}. `
           : '') +
         `If the learner asks to swap roles, exchange myRole and partnerRole, rewrite the description from the learner's new role, ` +
         `and give a goal that fits that new role. ` +
@@ -160,73 +163,36 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
   return { instructions: instructions + JSON_ONLY, input }
 }
 
-/** 새 장면을 뽑을 때마다 다른 쪽으로 가도록 섞어 주는 무작위 소재 (늘 같은 뻔한 주제가 나오는 것을 막는다) */
-const SCENE_SEEDS = [
-  'bears',
-  'time travel',
-  'instant noodles',
-  'zombies',
-  'socks',
-  'aliens',
-  'penguins',
-  'elevators',
-  'superpowers',
-  'dinosaurs',
-  'cereal',
-  'umbrellas',
-  'cats vs dogs',
-  'pirates',
-  'haunted houses',
-  'karaoke',
-  'board games',
-  'sharks',
-  'mirrors',
-  'ninjas',
-  'robots',
-  'lottery money',
-  'desert islands',
-  'pigeons',
-  'sleep',
-  'breakfast',
-  'ghosts',
-  'spicy food',
-  'giant ants',
-  'the moon',
-  'video games',
-  'wizards',
-  'cold showers',
-  'traffic lights',
-  'office chairs',
-  'hats',
-  'snow',
-  'magic tricks',
-  'vending machines',
-  'hamsters',
-  'movie sequels',
-  'tea vs coffee',
-  'camping',
-  'shoes',
-  'clouds',
-  'invisibility',
-  'octopuses',
-  'birthdays',
-  'trains',
-  'escalators',
-  'sandwiches',
-  'gorillas',
-  'mosquitoes',
-  'old phones',
-  'garlic',
-  'gym',
-  'mountains',
-  'fireworks',
-  'libraries',
-  'boxing kangaroos',
+/** 새 장면을 뽑을 때마다 다른 쪽으로 가도록 주는 방향. 억지 소재가 아니라 실제로 있을 법한 것만 */
+// 수다·논쟁형 상황: 친구끼리 실제로 진지하게 붙는 흔한 논쟁 유형
+const TOPIC_IDEAS = [
+  "a 'would you rather' with a real trade-off (e.g. a billion won but no ramyeon for life)",
+  'how many people it would take to beat an animal bare-handed (e.g. one gorilla)',
+  'whether something counts as something else (e.g. is a hot dog a sandwich, is cereal a soup)',
+  'where to hide and what to grab in a zombie outbreak',
+  'a famous food rivalry (e.g. jjajangmyeon vs jjamppong, pour vs dip sauce for sweet and sour pork)',
+  'which superpower is actually the most useful in daily life',
+  'what you would do first with a lottery jackpot',
+  'which era you would time-travel to if you could never come back',
+  'the three things to bring to a desert island',
+  'whether you could survive a week living like it was 1995 with no smartphone',
+  'who is the greatest of all time in a sport, game, or music genre',
+  'the right way to do something everyone does differently (e.g. toilet paper over or under)',
+  'which fictional world would be the best to actually live in',
+  'whether you would rather fight one horse-sized duck or a hundred duck-sized horses',
+  'what job you could do best if you had to switch careers tomorrow',
+  'which animal would be the best (or worst) as a roommate',
+]
+// 그 밖의 상황: 장면에 생기는 일
+const SCENE_ANGLES = [
+  'a small unexpected problem that comes up on the spot',
+  'a bit of time pressure',
+  'a harmless misunderstanding',
+  'a special occasion that shapes the conversation',
+  'a local or cultural detail that matters',
+  'the other person is unusually chatty, tired, or in a hurry',
+  'something the learner wants is sold out or unavailable',
+  'the learner has a specific preference or restriction to explain',
 ]
 
-function pickSeeds(n: number) {
-  const pool = [...SCENE_SEEDS]
-  const out: string[] = []
-  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
-  return out
-}
+const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)]
