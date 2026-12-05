@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useKeyStatus } from '../lib/apiKey'
-import { deleteMyData, serverMode } from '../lib/backend'
+import { deleteMyData, loginWithGoogle, logout, serverMode, useAccount } from '../lib/backend'
 import { LEVELS, MODELS, type Settings } from '../lib/settings'
 import { accentsFor, languageOptions, previewLine, resolveAccent } from '../lib/languages'
 import { speak, speechStyle, TTS_ENGINES, VOICES } from '../lib/speech'
@@ -22,6 +22,22 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
   // 입력이 멈추면 키가 통하는지 확인 (모델 목록 조회, 과금 없음)
   const keyStatus = useKeyStatus(serverMode ? '' : draft.apiKey, 600)
   const keyProblem = !serverMode && (keyStatus === 'missing' || keyStatus === 'invalid')
+  const account = useAccount()
+  const [authState, setAuthState] = useState<'idle' | 'busy' | 'error'>('idle')
+  const login = async () => {
+    setAuthState('busy')
+    try {
+      await loginWithGoogle()
+      // 웹은 구글로 이동하고, 앱은 브라우저가 열린다. 돌아오면 계정 상태가 바뀐다
+      setAuthState('idle')
+    } catch {
+      setAuthState('error')
+    }
+  }
+  const signOut = async () => {
+    if (!confirm('로그아웃할까요? 이 기기의 대화 기록은 그대로 남아요.')) return
+    await logout()
+  }
   const [deleting, setDeleting] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
   const removeServerData = async () => {
     if (!confirm('서버에 저장된 내 대화 내용과 사용 기록을 지울까요? 되돌릴 수 없어요.')) return
@@ -63,6 +79,42 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
           </p>
         )}
       </div>
+
+      {serverMode && (
+        <div className="rounded-2xl border border-slate-200 p-4">
+          <p className="text-sm font-semibold">계정</p>
+          {account && !account.anonymous ? (
+            <div className="mt-1 flex items-center gap-2 text-sm">
+              <span className="min-w-0 flex-1 truncate text-slate-600">
+                {account.name ? `${account.name} · ` : ''}
+                {account.email}
+              </span>
+              <button onClick={signOut} className="shrink-0 font-medium text-slate-500 hover:text-slate-900">
+                로그아웃
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-slate-500">
+                로그인하면 지금까지의 사용 기록이 계정에 이어지고, 다른 기기에서도 같은 계정으로 쓸 수 있어요.
+              </p>
+              <button
+                onClick={login}
+                disabled={authState === 'busy' || !account}
+                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                <span aria-hidden className="text-base font-bold text-[#4285F4]">
+                  G
+                </span>
+                {authState === 'busy' ? '구글로 이동 중…' : 'Google로 로그인'}
+              </button>
+              {authState === 'error' && (
+                <p className="mt-2 text-xs text-red-600">로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {!serverMode && (
         <>

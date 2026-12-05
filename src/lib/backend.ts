@@ -1,6 +1,10 @@
 // 서버 모드: VITE_SUPABASE_URL·VITE_SUPABASE_PUBLISHABLE_KEY가 있으면 OpenAI를 Supabase Edge Function(ai)으로만 부른다.
 // 둘 다 공개해도 되는 값이다(키는 publishable/anon). 없으면 예전처럼 BYOK(사용자 OpenAI 키)로 동작한다.
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { App as CapApp } from '@capacitor/app'
+import { Browser } from '@capacitor/browser'
+import { Capacitor } from '@capacitor/core'
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
+import { useEffect, useState } from 'react'
 import type { AiRequest } from '../../supabase/functions/_shared/prompts.ts'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -10,9 +14,15 @@ export const serverMode = !!(url && key)
 
 let client: SupabaseClient | null = null
 function supabase() {
-  if (!client) client = createClient(url!, key!, { auth: { persistSession: true, autoRefreshToken: true } })
+  if (!client)
+    client = createClient(url!, key!, {
+      // PKCE: 앱에서는 외부 브라우저로 로그인한 뒤 돌려받은 code를 이 기기에서 세션으로 바꾼다
+      auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: !native },
+    })
   return client
 }
+
+const native = Capacitor.isNativePlatform()
 
 let signingIn: Promise<void> | null = null
 
@@ -87,4 +97,116 @@ export async function callAi(request: AiRequest, model: string): Promise<string>
     throw new AiError(code)
   }
   return data?.text ?? ''
+}
+
+// ── 계정 (구글 로그인) ──
+// 처음엔 기기마다 익명 계정으로 쓰다가, 구글로 로그인하면 지금 익명 계정에 구글을 연결한다(linkIdentity).
+// 그래서 사용량·기록이 그대로 이어진다. 그 구글 계정이 이미 다른 사용자에 연결돼 있으면(다른 기기에서 가입)
+// 그 계정으로 로그인한다(signInWithOAuth). 이때 이 기기의 익명 계정 서버 기록은 넘어가지 않는다.
+
+/** 로그인 후 돌아올 주소: 웹은 지금 주소, 앱은 딥링크 */
+const APP_CALLBACK = 'com.sayitin.app://auth-callback'
+const redirectTo = () => (native ? APP_CALLBACK : window.location.origin + window.location.pathname)
+
+export type Account = { email: string | null; name: string | null; anonymous: boolean } | null
+
+function toAccount(user: User | null | undefined): Account {
+  if (!user) return null
+  const meta = user.user_metadata ?? {}
+  return {
+    email: user.email ?? null,
+    name: (meta.full_name as string) ?? (meta.name as string) ?? null,
+    anonymous: !!user.is_anonymous,
+  }
+}
+
+/** 지금 계정 상태를 구독한다 (서버 모드가 아니면 항상 null) */
+export function useAccount(): Account {
+  const [account, setAccount] = useState<Account>(null)
+  useEffect(() => {
+    if (!serverMode) return
+    ensureSession()
+      .then(() => supabase().auth.getUser())
+      .then(({ data }) => setAccount(toAccount(data.user)))
+      .catch(() => {})
+    const { data } = supabase().auth.onAuthStateChange((_event, session) => setAccount(toAccount(session?.user)))
+    return () => data.subscription.unsubscribe()
+  }, [])
+  return account
+}
+
+async function openOAuth(url: string | undefined) {
+  if (!url) throw new Error('로그인 주소를 받지 못했어요')
+  // 구글은 앱 안 WebView 로그인을 막으므로 앱에서는 시스템 브라우저로 연다
+  if (native) await Browser.open({ url })
+  else window.location.assign(url)
+}
+
+/** 다른 사용자에 이미 연결된 구글 계정이면 그 계정으로 로그인 */
+async function signInWithGoogle() {
+  const { data, error } = await supabase().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: redirectTo(), skipBrowserRedirect: true },
+  })
+  if (error) throw error
+  await openOAuth(data.url)
+}
+
+/** 구글로 로그인: 익명 계정이면 구글을 연결하고, 아니면 바로 구글 로그인 */
+export async function loginWithGoogle() {
+  await ensureSession()
+  const { data: userData } = await supabase().auth.getUser()
+  if (!userData.user?.is_anonymous) return signInWithGoogle()
+  const { data, error } = await supabase().auth.linkIdentity({
+    provider: 'google',
+    options: { redirectTo: redirectTo(), skipBrowserRedirect: true },
+  })
+  if (error) throw error
+  await openOAuth(data.url)
+}
+
+/** 로그아웃. 다음 AI 호출 때 새 익명 계정이 만들어진다 */
+export async function logout() {
+  await supabase().auth.signOut()
+  signingIn = null
+}
+
+/**
+ * 로그인에서 돌아온 주소 처리. 성공(code)이면 세션으로 바꾸고,
+ * "이미 다른 계정에 연결된 구글"이면 그 계정으로 로그인을 이어 간다.
+ */
+async function handleCallback(href: string) {
+  const u = new URL(href)
+  const params = new URLSearchParams([...u.searchParams, ...new URLSearchParams(u.hash.slice(1))])
+  const code = params.get('code')
+  const errorCode = params.get('error_code')
+  if (code && native) {
+    const { error } = await supabase().auth.exchangeCodeForSession(code)
+    if (error) console.warn('login failed', error.message)
+  }
+  if (errorCode === 'identity_already_exists') {
+    await signInWithGoogle()
+    return
+  }
+  if (errorCode) console.warn('login error', errorCode, params.get('error_description'))
+  // 웹: 주소창의 로그인 흔적(code·error)을 지운다
+  if (!native && (code || errorCode)) window.history.replaceState(null, '', u.pathname)
+}
+
+/** 앱 시작 때 한 번 호출: 로그인 콜백을 처리한다 */
+export function initAuth() {
+  if (!serverMode) return
+  if (native) {
+    CapApp.addListener('appUrlOpen', ({ url: href }) => {
+      if (!href.startsWith(APP_CALLBACK)) return
+      Browser.close().catch(() => {})
+      handleCallback(href).catch((e) => console.warn(e))
+    })
+  } else {
+    // code 교환은 supabase-js가 자동으로 한다(detectSessionInUrl). 여기선 오류 처리와 주소 정리만
+    supabase()
+      .auth.getSession()
+      .then(() => handleCallback(window.location.href))
+      .catch((e) => console.warn(e))
+  }
 }
