@@ -165,6 +165,7 @@ export const vi: Messages = {
   'sketch.clear': 'Xoá bản nháp',
   'sketch.applyRevised': 'Đưa vào bản nháp',
   'sketch.coachThinking': 'Huấn luyện viên đang xem…',
+  'sketch.askLabel': 'Hỏi huấn luyện viên',
   'sketch.askPlaceholder': 'VD: Nói với bạn bè cũng vậy được không?',
   'sketch.ask': 'Hỏi',
   'sketch.sendThis': 'Gửi câu này',

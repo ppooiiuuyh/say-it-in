@@ -266,8 +266,12 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
           )}
 
           <div className="space-y-2 px-4 pt-2.5 pb-3">
+            <label htmlFor="sketch-ask" className="block text-xs leading-none font-semibold text-slate-500">
+              {t('sketch.askLabel')}
+            </label>
             <div className="flex gap-2">
               <input
+                id="sketch-ask"
                 value={question}
                 placeholder={t('sketch.askPlaceholder')}
                 onChange={(e) => setQuestion(e.target.value)}

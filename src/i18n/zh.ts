@@ -163,6 +163,7 @@ export const zh: Messages = {
   'sketch.clear': '清空草稿',
   'sketch.applyRevised': '放进草稿',
   'sketch.coachThinking': '教练正在看…',
+  'sketch.askLabel': '问问教练',
   'sketch.askPlaceholder': '例如：跟朋友也这么说吗？',
   'sketch.ask': '提问',
   'sketch.sendThis': '就发这句',

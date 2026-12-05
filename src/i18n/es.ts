@@ -171,6 +171,7 @@ export const es: Messages = {
   'sketch.clear': 'Borrar borrador',
   'sketch.applyRevised': 'Usar en el borrador',
   'sketch.coachThinking': 'El coach lo está mirando…',
+  'sketch.askLabel': 'Pregunta al coach',
   'sketch.askPlaceholder': 'Ej.: ¿Esto también se lo diría a un amigo?',
   'sketch.ask': 'Preguntar',
   'sketch.sendThis': 'Enviar así',

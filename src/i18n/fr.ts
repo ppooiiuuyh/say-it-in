@@ -170,6 +170,7 @@ export const fr: Messages = {
   'sketch.clear': 'Effacer le brouillon',
   'sketch.applyRevised': 'Reprendre dans le brouillon',
   'sketch.coachThinking': 'Le coach regarde…',
+  'sketch.askLabel': 'Demander au coach',
   'sketch.askPlaceholder': 'Ex. : Je le dirais aussi à un ami ?',
   'sketch.ask': 'Demander',
   'sketch.sendThis': 'Envoyer tel quel',

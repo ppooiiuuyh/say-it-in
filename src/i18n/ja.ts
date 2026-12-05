@@ -165,6 +165,7 @@ export const ja: Messages = {
   'sketch.clear': '下書きを消す',
   'sketch.applyRevised': '下書きに反映',
   'sketch.coachThinking': 'コーチが確認中…',
+  'sketch.askLabel': 'コーチに質問',
   'sketch.askPlaceholder': '例：友だちにもこう言っていい？',
   'sketch.ask': '質問',
   'sketch.sendThis': 'これで送る',

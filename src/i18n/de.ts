@@ -169,6 +169,7 @@ export const de: Messages = {
   'sketch.clear': 'Entwurf löschen',
   'sketch.applyRevised': 'In Entwurf übernehmen',
   'sketch.coachThinking': 'Der Coach schaut drüber…',
+  'sketch.askLabel': 'Den Coach fragen',
   'sketch.askPlaceholder': 'z. B.: Sag ich das auch zu Freunden so?',
   'sketch.ask': 'Fragen',
   'sketch.sendThis': 'So senden',

@@ -176,6 +176,7 @@ export const ko = {
   'sketch.clear': '초안 지우기',
   'sketch.applyRevised': '초안에 반영',
   'sketch.coachThinking': '코치가 보는 중…',
+  'sketch.askLabel': '코치에게 묻기',
   'sketch.askPlaceholder': '예: 친구한테 말할 때도 이렇게 해?',
   'sketch.ask': '묻기',
   'sketch.sendThis': '이걸로 보내기',

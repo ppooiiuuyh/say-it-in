@@ -166,6 +166,7 @@ export const en: Messages = {
   'sketch.clear': 'Clear draft',
   'sketch.applyRevised': 'Use in draft',
   'sketch.coachThinking': 'Coach is looking…',
+  'sketch.askLabel': 'Ask the coach',
   'sketch.askPlaceholder': 'e.g. Would I say this to a friend too?',
   'sketch.ask': 'Ask',
   'sketch.sendThis': 'Send this',
