@@ -80,7 +80,7 @@ body {
 }
 
 /* 시작 화면처럼 반으로 갈라졌다가, 위에서 다시 떨어져 합쳐진다 */
-.logo-half { position: absolute; inset: 0; border-radius: inherit; background: inherit; overflow: hidden;
+.logo-half { position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
   display: flex; align-items: center; justify-content: center }
 .logo-half.left { clip-path: inset(0 50% 0 0) }
 .logo-half.right { clip-path: inset(0 0 0 50%) }
