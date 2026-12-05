@@ -177,6 +177,20 @@ export function ChatScreen({
   }
 
   // 보내기: 상대 답장 + (자동 피드백이 켜져 있으면) 피드백을 따로 받아 붙인다
+  // AI 말 뒤를 지우고 그 지점부터 다시 이어 간다. 그때까지의 후보·리롤 기록은 그대로 둔다
+  const rewind = (index: number) => {
+    if (busy || !confirm(t('chat.rewindConfirm'))) return
+    const keep = <T,>(r: Record<number, T>, max: number) =>
+      Object.fromEntries(Object.entries(r).filter(([k]) => Number(k) <= max)) as Record<number, T>
+    setMessages(messages.slice(0, index + 1))
+    setFeedbacks(keep(feedbacks, index))
+    setFeedbackLoading({})
+    setCandidates(keep(candidates, index + 1))
+    setRerolls(keep(rerolls, index + 1))
+    setShowCandidates(false)
+    setError('')
+  }
+
   const send = (raw: string = input) =>
     run(async () => {
       const text = raw.trim()
@@ -308,6 +322,16 @@ export function ChatScreen({
                       session={session}
                       className="mt-1.5 max-w-[80%]"
                     />
+                  ) : m.role === 'assistant' ? (
+                    i < messages.length - 1 && (
+                      <button
+                        onClick={() => rewind(i)}
+                        disabled={busy}
+                        className="mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
+                      >
+                        {t('chat.rewind')}
+                      </button>
+                    )
                   ) : (
                     m.role === 'user' && (
                       // 자동으로 안 받은 답은 직접 받기. 받으면 카드로 바뀌며 버튼은 사라진다

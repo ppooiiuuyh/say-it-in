@@ -126,6 +126,8 @@ export const ja: Messages = {
   'chat.sceneSummary': '🎬 場面 · 目標：{goal}',
   'chat.roles': '自分：{me} · 相手：{partner}',
   'chat.gettingFeedback': 'フィードバック中…',
+  'chat.rewind': '↩ ここからやり直す',
+  'chat.rewindConfirm': 'この後の会話を消して、ここからやり直しますか？',
   'chat.getFeedback': '✨ フィードバック',
   'chat.thinking': '考え中…',
   'chat.suggestTitle': '言えることの候補を見る',

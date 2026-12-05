@@ -135,6 +135,8 @@ export const ko = {
   'chat.sceneSummary': '🎬 상황 · 목표: {goal}',
   'chat.roles': '나: {me} · 상대: {partner}',
   'chat.gettingFeedback': '피드백 받는 중…',
+  'chat.rewind': '↩ 여기서 다시',
+  'chat.rewindConfirm': '이 말 뒤의 대화를 지우고 여기서부터 다시 할까요?',
   'chat.getFeedback': '✨ 피드백 받기',
   'chat.thinking': '생각 중…',
   'chat.suggestTitle': '할 말 후보 보기',

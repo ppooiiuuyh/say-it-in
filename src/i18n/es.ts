@@ -132,6 +132,8 @@ export const es: Messages = {
   'chat.sceneSummary': '🎬 Escena · Objetivo: {goal}',
   'chat.roles': 'Tú: {me} · La otra persona: {partner}',
   'chat.gettingFeedback': 'Revisando…',
+  'chat.rewind': '↩ Rehacer desde aquí',
+  'chat.rewindConfirm': '¿Borrar lo que viene después y seguir desde aquí?',
   'chat.getFeedback': '✨ Corregir',
   'chat.thinking': 'Pensando…',
   'chat.suggestTitle': 'Ver ideas de qué decir',

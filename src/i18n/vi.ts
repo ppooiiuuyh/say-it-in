@@ -126,6 +126,8 @@ export const vi: Messages = {
   'chat.sceneSummary': '🎬 Bối cảnh · Mục tiêu: {goal}',
   'chat.roles': 'Bạn: {me} · Người kia: {partner}',
   'chat.gettingFeedback': 'Đang nhận xét…',
+  'chat.rewind': '↩ Làm lại từ đây',
+  'chat.rewindConfirm': 'Xóa phần hội thoại sau câu này và làm lại từ đây?',
   'chat.getFeedback': '✨ Nhận xét',
   'chat.thinking': 'Đang nghĩ…',
   'chat.suggestTitle': 'Xem gợi ý nên nói gì',

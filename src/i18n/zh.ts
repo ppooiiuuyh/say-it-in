@@ -124,6 +124,8 @@ export const zh: Messages = {
   'chat.sceneSummary': '🎬 场景 · 目标：{goal}',
   'chat.roles': '我：{me} · 对方：{partner}',
   'chat.gettingFeedback': '正在生成反馈…',
+  'chat.rewind': '↩ 从这里重来',
+  'chat.rewindConfirm': '删除这句之后的对话，从这里重新开始吗？',
   'chat.getFeedback': '✨ 获取反馈',
   'chat.thinking': '思考中…',
   'chat.suggestTitle': '看看可以怎么回',

@@ -127,6 +127,8 @@ export const en: Messages = {
   'chat.sceneSummary': '🎬 Scene · Goal: {goal}',
   'chat.roles': 'You: {me} · Them: {partner}',
   'chat.gettingFeedback': 'Getting feedback…',
+  'chat.rewind': '↩ Redo from here',
+  'chat.rewindConfirm': 'Delete everything after this line and continue from here?',
   'chat.getFeedback': '✨ Get feedback',
   'chat.thinking': 'Thinking…',
   'chat.suggestTitle': 'See ideas for what to say',
