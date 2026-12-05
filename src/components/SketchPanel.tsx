@@ -23,7 +23,8 @@ type Props = {
   onClose: (draft: string) => void
 }
 
-type CoachMessage = SideMessage & { revised?: string }
+/** revised: 코치가 고친 문장(초안에 바로 들어간다), before: 고치기 전 초안(되돌리기용) */
+type CoachMessage = SideMessage & { revised?: string; before?: string }
 
 /** 기본 입력 창: 초안을 쓰고(말로도), 필요하면 코치와 다듬은 뒤 보낸다 */
 export function SketchPanel({ settings, session, history, initialDraft, sending, onSend, onClose }: Props) {
@@ -32,6 +33,8 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
   const [question, setQuestion] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // 코치가 초안을 바꿨을 때 잠깐 테두리를 밝혀 어디가 바뀌었는지 보이게
+  const [flash, setFlash] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   // 뒤로가기: 패널만 닫고 초안은 남긴다
   useBack(() => onClose(draft))
@@ -113,8 +116,21 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
     setBusy(true)
     setError('')
     try {
-      const advice = await sketchCoach(settings, session, history, next, draft)
-      setThread([...next, { role: 'assistant', content: advice.reply, revised: advice.revised || undefined }])
+      const advice = await sketchCoach(
+        settings,
+        session,
+        history,
+        next.map(({ role, content }) => ({ role, content })),
+        draft,
+      )
+      const revised = advice.revised?.trim() || undefined
+      setThread([...next, { role: 'assistant', content: advice.reply, revised, before: revised ? draft : undefined }])
+      // 고친 문장은 버튼 없이 바로 초안에 넣는다 (되돌리기는 기록에서)
+      if (revised && revised !== draft.trim()) {
+        setDraft(revised)
+        setFlash(true)
+        setTimeout(() => setFlash(false), 1200)
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -171,7 +187,7 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
                   if (draft.trim() && !sending && !listening) onSend(draft)
                 }
               }}
-              className="block w-full resize-none rounded-xl border border-brand-100 bg-brand-50 py-2.5 pr-10 pl-3.5 outline-none focus:border-brand-500"
+              className={`block w-full resize-none rounded-xl border bg-brand-50 py-2.5 pr-10 pl-3.5 transition-shadow duration-500 outline-none focus:border-brand-500 ${flash ? 'border-brand-500 ring-4 ring-brand-200' : 'border-brand-100'}`}
             />
             {draft && (
               <div className="absolute top-1 right-1 flex flex-col items-center">
@@ -242,21 +258,30 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
                   >
                     {m.content}
                   </div>
-                  {m.revised && (
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setDraft(m.revised!)}
-                      className="mt-1 flex max-w-[85%] cursor-pointer flex-wrap items-center gap-x-1 gap-y-2 rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-left text-sm transition hover:border-brand-500"
-                    >
-                      <div className="flex-1">
-                        <div className="font-medium">{m.revised}</div>
-                        <div className="text-xs text-brand-600">{t('sketch.applyRevised')}</div>
-                      </div>
-                      <SpeakButton settings={settings} session={session} text={m.revised!} />
-                      <Explain text={m.revised!} />
-                    </div>
-                  )}
+                  {m.revised &&
+                    (() => {
+                      const applied = draft.trim() === m.revised
+                      return (
+                        <div className="mt-1 max-w-[85%] rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-sm">
+                          <div className="flex items-center gap-x-1">
+                            <div className="flex-1">
+                              <div className="text-xs text-brand-600">
+                                {applied ? t('sketch.revisedApplied') : t('sketch.revisedLabel')}
+                              </div>
+                              <div className="font-medium">{m.revised}</div>
+                            </div>
+                            <SpeakButton settings={settings} session={session} text={m.revised} />
+                            <Explain text={m.revised} />
+                          </div>
+                          <button
+                            onClick={() => setDraft(applied ? (m.before ?? '') : m.revised!)}
+                            className="mt-1 text-xs font-semibold text-slate-500 hover:text-brand-600"
+                          >
+                            {applied ? t('sketch.revert') : t('sketch.reapply')}
+                          </button>
+                        </div>
+                      )
+                    })()}
                 </div>
               ))}
               {busy && <div className="text-sm text-slate-400">{t('sketch.coachThinking')}</div>}

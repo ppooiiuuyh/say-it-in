@@ -38,7 +38,7 @@ const WEB_GUEST_DAILY_LIMIT = Number(Deno.env.get('AI_WEB_GUEST_DAILY_LIMIT') ??
  * - 스케치: 대화(채팅) 하나당 횟수. 무료 5회(사용자 결정 2026-12-05), 구독자 30회
  */
 const FREE_DAILY_MESSAGES = Number(Deno.env.get('FREE_DAILY_MESSAGES') ?? '20')
-const SKETCH_PER_CHAT = Number(Deno.env.get('SKETCH_PER_CHAT') ?? '5')
+const SKETCH_PER_CHAT = Number(Deno.env.get('SKETCH_PER_CHAT') ?? '10')
 const SKETCH_PER_CHAT_PRO = Number(Deno.env.get('SKETCH_PER_CHAT_PRO') ?? '30')
 // 할 말 후보 다시 뽑기: 무료는 차례마다 1번
 const FREE_SUGGEST_REROLLS = Number(Deno.env.get('FREE_SUGGEST_REROLLS') ?? '1')
