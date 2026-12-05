@@ -193,9 +193,9 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
             )}
           </div>
 
-          {/* 말로 입력 + 보내기를 한 줄에 */}
-          <div className="flex items-center gap-2">
-            {listenSupported && (
+          {/* 말로 입력: 초안 바로 아래 */}
+          {listenSupported && (
+            <div className="flex items-center gap-2">
               <>
                 <button
                   onClick={toggleMic}
@@ -204,32 +204,25 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
                   title={listening ? t('sketch.micStop') : t('sketch.micStart')}
                   className={
                     listening
-                      ? 'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-red-500 px-3 text-sm font-semibold text-white'
-                      : 'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-slate-100 px-3 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-40'
+                      ? 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-red-500 px-3 text-xs font-semibold text-white'
+                      : 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-xs font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-40'
                   }
                 >
                   <MicIcon className={listening ? 'animate-pulse' : ''} />
-                  {listening && t('sketch.micStop')}
+                  {listening ? t('sketch.micStop') : t('sketch.micStart')}
                 </button>
                 <button
                   onClick={switchMicLang}
                   disabled={listening}
                   title={t('sketch.micSwitch')}
                   aria-label={t('sketch.micSwitch')}
-                  className="h-10 shrink-0 rounded-xl px-2 text-xs text-slate-500 ring-1 ring-slate-200 hover:ring-brand-500 disabled:opacity-40"
+                  className="h-8 shrink-0 rounded-full px-2.5 text-xs text-slate-500 ring-1 ring-slate-200 hover:ring-brand-500 disabled:opacity-40"
                 >
                   {micLang === 'target' ? target : native} ⇄
                 </button>
               </>
-            )}
-            <button
-              onClick={() => onSend(draft)}
-              disabled={!draft.trim() || sending || listening}
-              className="h-10 min-w-0 flex-1 rounded-xl bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
-            >
-              {t('sketch.sendThis')}
-            </button>
-          </div>
+            </div>
+          )}
           {micError && <p className="text-xs text-red-600">{micError}</p>}
         </div>
 
@@ -308,6 +301,17 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
               ))}
             </div>
           </div>
+        </div>
+
+        {/* 보내기는 맨 아래 */}
+        <div className="border-t border-slate-100 px-4 py-3">
+          <button
+            onClick={() => onSend(draft)}
+            disabled={!draft.trim() || sending || listening}
+            className="h-11 w-full rounded-xl bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
+          >
+            {t('sketch.sendThis')}
+          </button>
         </div>
       </div>
     </div>
