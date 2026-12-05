@@ -242,9 +242,18 @@ function toAccount(user: User | null | undefined): Account {
   }
 }
 
-/** 구독 중인지 (subscriptions 행이 active이고 기간이 남았는지). 게스트는 구독이 없다 */
+/** 개발자 버전인지 (폰 테스트용 APK를 VITE_DEV_TOOLS=1로 빌드한다. 출시 빌드에는 없다) */
+export const devTools = import.meta.env.VITE_DEV_TOOLS === '1'
+
+/** 구독 중인지 (subscriptions 행이 active이고 기간이 남았는지). 게스트는 구독이 없다.
+ *  개발자 명단에 테스트 요금제가 있으면 그것을 따른다 (서버도 같은 순서로 본다) */
 async function isSubscribed(user: User | null | undefined) {
-  if (!user || user.is_anonymous) return false
+  if (!user) return false
+  if (devTools) {
+    const { data: dev } = await supabase().from('dev_testers').select('plan_override').maybeSingle()
+    if (dev?.plan_override) return dev.plan_override === 'pro'
+  }
+  if (user.is_anonymous) return false
   const { data } = await supabase().from('subscriptions').select('status, current_period_end').maybeSingle()
   return (
     !!data && data.status === 'active' && (!data.current_period_end || new Date(data.current_period_end) > new Date())
@@ -270,7 +279,18 @@ export function useAccount(): Account {
       // 콜백 안에서 supabase를 바로 부르면 잠금이 걸릴 수 있어 다음 틱으로 미룬다
       setTimeout(() => loadAccount(session?.user).then(setAccount), 0)
     })
-    return () => data.subscription.unsubscribe()
+    // 개발자 버전에서 요금제를 바꾸면 다시 읽는다
+    const reload = () =>
+      supabase()
+        .auth.getUser()
+        .then(({ data }) => loadAccount(data.user))
+        .then(setAccount)
+        .catch(() => {})
+    window.addEventListener(ACCOUNT_RELOAD, reload)
+    return () => {
+      data.subscription.unsubscribe()
+      window.removeEventListener(ACCOUNT_RELOAD, reload)
+    }
   }, [])
   return account
 }
@@ -349,4 +369,27 @@ export function initAuth() {
       .then(() => handleCallback(window.location.href))
       .catch((e) => console.warn(e))
   }
+}
+
+// ── 개발자 버전: 요금제 바꾸기 ──
+const ACCOUNT_RELOAD = 'say-it-in:account-reload'
+
+/** 지금 계정 id와 개발자 명단에 있는지, 테스트 요금제 */
+export async function devStatus() {
+  await ensureSession()
+  const { data: userData } = await supabase().auth.getUser()
+  const { data } = await supabase().from('dev_testers').select('plan_override').maybeSingle()
+  return {
+    userId: userData.user?.id ?? '',
+    registered: !!data,
+    plan: (data?.plan_override ?? 'real') as 'free' | 'pro' | 'real',
+  }
+}
+
+/** 테스트 요금제로 바꾼다 (서버가 명단을 확인한다). 'real'은 실제 구독 상태 */
+export async function setDevPlan(plan: 'free' | 'pro' | 'real') {
+  await ensureSession()
+  const { error } = await supabase().functions.invoke('ai', { body: { action: 'devPlan', plan } })
+  if (error) throw error
+  window.dispatchEvent(new Event(ACCOUNT_RELOAD))
 }

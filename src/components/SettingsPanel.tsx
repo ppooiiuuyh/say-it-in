@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useKeyStatus } from '../lib/apiKey'
-import { deleteMyData, loginWithGoogle, logout, serverMode, useAccount } from '../lib/backend'
+import { deleteMyData, devTools, loginWithGoogle, logout, serverMode, useAccount } from '../lib/backend'
+import { DevPlanPanel } from './DevPlanPanel'
 import { LEVELS, MODELS, type Settings } from '../lib/settings'
 import { accentOptions, languageOptions, previewLine, resolveAccent } from '../lib/languages'
 import { speak, speechStyle, TTS_ENGINES, VOICES } from '../lib/speech'
@@ -114,6 +115,8 @@ export function SettingsPanel({ settings, onSave, onCancel, backTo = 'home' }: P
           )}
         </div>
       )}
+
+      {serverMode && devTools && <DevPlanPanel />}
 
       {!serverMode && (
         <>

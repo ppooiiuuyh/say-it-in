@@ -96,7 +96,7 @@ async function messagesToday(userId: string, deviceHash: string | null, guest: b
 async function limitsFor(user: { id: string; is_anonymous?: boolean }, deviceHash: string | null) {
   const guest = !!user.is_anonymous
   const { since, resetAt } = kstDay()
-  const subscribed = !guest && (await hasActiveSubscription(user.id))
+  const subscribed = await isPro(user)
   return {
     plan: subscribed ? 'pro' : 'free',
     freeDailyMessages: FREE_DAILY_MESSAGES,
@@ -106,6 +106,32 @@ async function limitsFor(user: { id: string; is_anonymous?: boolean }, deviceHas
     messagesUsed: await messagesToday(user.id, deviceHash, guest, since),
     resetAt,
   }
+}
+
+/** 개발자 명단(dev_testers)에 있으면 그 행, 없으면 null */
+async function devTester(userId: string) {
+  const { data, error } = await admin.from('dev_testers').select('plan_override').eq('user_id', userId).maybeSingle()
+  if (error) console.error('dev tester check failed', error)
+  return data as { plan_override: 'free' | 'pro' | null } | null
+}
+
+/** 유료 혜택을 줄지. 개발자 테스트 설정이 있으면 그것이 먼저, 없으면 실제 구독 (게스트는 구독이 없다) */
+async function isPro(user: { id: string; is_anonymous?: boolean }) {
+  const override = (await devTester(user.id))?.plan_override
+  if (override) return override === 'pro'
+  return !user.is_anonymous && (await hasActiveSubscription(user.id))
+}
+
+/** 개발자 버전에서 요금제 바꾸기. 명단에 있는 계정만 된다. plan이 'real'이면 실제 구독 상태로 돌아간다 */
+async function setDevPlan(user: { id: string }, plan: unknown) {
+  if (plan !== 'free' && plan !== 'pro' && plan !== 'real') return json(400, { error: 'bad_request' })
+  if (!(await devTester(user.id))) return json(403, { error: 'not_dev_tester' })
+  const { error } = await admin
+    .from('dev_testers')
+    .update({ plan_override: plan === 'real' ? null : plan, updated_at: new Date().toISOString() })
+    .eq('user_id', user.id)
+  if (error) return json(500, { error: 'update_failed' })
+  return json(200, { plan })
 }
 
 /** 결제가 붙으면 subscriptions에 행이 생긴다. 지금은 아무도 없어 모두 무료 */
@@ -498,7 +524,7 @@ type TtsBody = {
 
 /** 구독자 고품질 음성: OpenAI TTS mp3를 그대로 돌려준다. 앱이 기기에서 캐시한다. 공정 사용 상한에 같이 센다 */
 async function tts(user: { id: string; is_anonymous?: boolean }, body: TtsBody) {
-  if (user.is_anonymous || !(await hasActiveSubscription(user.id))) return json(403, { error: 'pro_only' })
+  if (!(await isPro(user))) return json(403, { error: 'pro_only' })
   const text = typeof body.text === 'string' ? body.text.trim().slice(0, TTS_MAX_CHARS) : ''
   if (!text) return json(400, { error: 'bad_request' })
   const voice = typeof body.voice === 'string' && TTS_VOICES.includes(body.voice) ? body.voice : TTS_VOICES[0]
@@ -605,6 +631,8 @@ Deno.serve(async (request) => {
       return json(502, { error: 'upstream' })
     }
   }
+  // 개발자 버전: 요금제 바꾸기 (명단에 있는 계정만)
+  if (action === 'devPlan') return await setDevPlan(user, (body as { plan?: unknown }).plan)
   // 고품질 음성 (구독자만)
   if ((body as { action?: string }).action === 'tts') return await tts(user, body as TtsBody)
   if (!valid(body.request)) return json(400, { error: 'bad_request' })
@@ -638,7 +666,7 @@ Deno.serve(async (request) => {
   if ((await countOf(todays())) >= fairLimit) return json(429, { error: 'daily_limit', resetAt })
 
   // 2-2) 무료 요금제: 하루 메시지 수 (구독자는 건너뜀). 게스트는 구독이 없다
-  const subscribed = !guest && (await hasActiveSubscription(user.id))
+  const subscribed = await isPro(user)
   const newMessage = req.task === 'partner' && !!newInput(req)
   if (!subscribed && newMessage) {
     const used = await messagesToday(user.id, deviceHash, guest, since)

@@ -53,7 +53,24 @@ export function HomeScreen({
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col bg-white shadow-sm">
       <header className="flex items-center justify-end gap-1 px-4 pt-3 pb-1">
-        <AccountBadge onUpgrade={onOpenPlans} onAccount={onOpenSettings} />
+        {/* 앱 로고: 둥근 네모 안에 말풍선 */}
+        <span
+          aria-label="Say It In"
+          className="mr-auto flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600"
+        >
+          <svg viewBox="28 30 52 52" className="h-6 w-6" aria-hidden>
+            <path
+              fill="#fff"
+              d="M44 32h20a14 14 0 0 1 14 14v10a14 14 0 0 1-14 14H50l-14 10 2-10.6A14 14 0 0 1 30 56V46a14 14 0 0 1 14-14z"
+            />
+            <g className="fill-brand-600">
+              <circle cx="42" cy="51" r="4" />
+              <circle cx="54" cy="51" r="4" />
+              <circle cx="66" cy="51" r="4" />
+            </g>
+          </svg>
+        </span>
+        <AccountBadge onUpgrade={onOpenPlans} onAccount={onOpenSettings} compact />
         <IconButton label={t('common.notes')} onClick={onOpenNotebook} className="ml-1">
           <NotebookIcon />
         </IconButton>
