@@ -207,7 +207,7 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
       {serverMode && (
         <div className="rounded-xl border border-slate-200 p-3 text-sm">
           <p className="text-slate-500">
-            서비스 개선을 위해 대화 내용이 서버에 180일 동안 저장돼요. 음성은 이 기기에만 남아요.
+            서비스 개선을 위해 대화 기록이 서버에 1달간 저장돼요. 음성은 이 기기에만 남아요.
           </p>
           <button
             onClick={removeServerData}
