@@ -16,7 +16,9 @@ export const ko = {
   'home.justNow': '방금',
   'home.deleteConfirm': '"{title}" 대화 기록을 지울까요? 되돌릴 수 없어요.',
   'home.empty': '아직 대화가 없어요.',
-  'home.history': '대화 기록',
+  'home.suggestions': '오늘의 대화 제안',
+  'home.suggestionsSoon': '매일 새로운 대화를 준비해 둘게요. 곧 만나요!',
+  'home.history': '나의 대화 기록',
   'home.hiddenNote':
     '무료 이용 중에는 최근 대화 {limit}개까지만 볼 수 있어요. 이전 대화 {count}개는 구독하면 다시 볼 수 있어요 ›',
   'home.needKey': '설정에서 OpenAI API 키를 넣으면 대화를 시작할 수 있어요.',

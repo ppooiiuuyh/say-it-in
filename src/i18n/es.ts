@@ -14,7 +14,9 @@ export const es: Messages = {
   'home.justNow': 'ahora mismo',
   'home.deleteConfirm': '¿Eliminar la conversación «{title}»? No se puede deshacer.',
   'home.empty': 'Todavía no tienes conversaciones.',
-  'home.history': 'Conversaciones',
+  'home.suggestions': 'Propuestas de hoy',
+  'home.suggestionsSoon': 'Cada día tendrás conversaciones nuevas listas para practicar. ¡Muy pronto!',
+  'home.history': 'Mis conversaciones',
   'home.hiddenNote':
     'Con el plan gratuito ves tus {limit} conversaciones más recientes. Suscríbete para recuperar {count} anteriores ›',
   'home.hiddenNote_one':

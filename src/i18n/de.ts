@@ -14,7 +14,9 @@ export const de: Messages = {
   'home.justNow': 'gerade eben',
   'home.deleteConfirm': 'Gespräch „{title}“ löschen? Das lässt sich nicht rückgängig machen.',
   'home.empty': 'Noch keine Gespräche.',
-  'home.history': 'Gespräche',
+  'home.suggestions': 'Vorschläge für heute',
+  'home.suggestionsSoon': 'Jeden Tag neue Gespräche, bereit zum Üben. Bald verfügbar!',
+  'home.history': 'Meine Gespräche',
   'home.hiddenNote':
     'Im kostenlosen Plan siehst du deine letzten {limit} Gespräche. Mit Abo bekommst du {count} ältere zurück ›',
   'home.hiddenNote_one':

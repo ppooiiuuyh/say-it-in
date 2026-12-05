@@ -59,12 +59,21 @@ export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, 
         </IconButton>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-5 py-3">
-        {recent.length === 0 ? (
-          <p className="py-16 text-center text-sm text-slate-400">{t('home.empty')}</p>
-        ) : (
-          <section>
-            <h2 className="mb-2 font-bold">{t('home.history')}</h2>
+      <main className="flex-1 space-y-6 overflow-y-auto px-5 py-3">
+        {/* 오늘의 대화 제안: 서버가 매일 언어 조합·수준별로 미리 만들어 둘 예정 (TODO(제안): 생성기·API) */}
+        <section>
+          <h2 className="mb-2 font-bold">{t('home.suggestions')}</h2>
+          <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-400">
+            {t('home.suggestionsSoon')}
+          </p>
+        </section>
+
+        <section>
+          <h2 className="mb-2 font-bold">{t('home.history')}</h2>
+          {recent.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-400">{t('home.empty')}</p>
+          ) : (
+            // 최근에 이어 한 대화가 위로 (listSessions가 updatedAt 내림차순)
             <ul className="space-y-2">
               {recent.map((s) => {
                 const avg = averageScore(s)
@@ -102,16 +111,16 @@ export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, 
                 )
               })}
             </ul>
-            {hidden > 0 && (
-              <button
-                onClick={onOpenPlans}
-                className="mt-3 block w-full text-center text-xs text-slate-400 hover:text-brand-700"
-              >
-                {t('home.hiddenNote', { limit: FREE_HISTORY_LIMIT, count: hidden })}
-              </button>
-            )}
-          </section>
-        )}
+          )}
+          {hidden > 0 && (
+            <button
+              onClick={onOpenPlans}
+              className="mt-3 block w-full text-center text-xs text-slate-400 hover:text-brand-700"
+            >
+              {t('home.hiddenNote', { limit: FREE_HISTORY_LIMIT, count: hidden })}
+            </button>
+          )}
+        </section>
       </main>
 
       <footer className="space-y-2 border-t border-slate-100 px-4 py-3">

@@ -14,7 +14,9 @@ export const fr: Messages = {
   'home.justNow': "à l'instant",
   'home.deleteConfirm': 'Supprimer la conversation « {title} » ? Cette action est définitive.',
   'home.empty': 'Aucune conversation pour le moment.',
-  'home.history': 'Conversations',
+  'home.suggestions': 'Suggestions du jour',
+  'home.suggestionsSoon': 'Chaque jour, de nouvelles conversations prêtes pour vous. Bientôt disponible !',
+  'home.history': 'Mes conversations',
   'home.hiddenNote':
     'L’offre gratuite affiche vos {limit} dernières conversations. Abonnez-vous pour retrouver les {count} plus anciennes ›',
   'home.hiddenNote_one':
