@@ -35,6 +35,10 @@ export const vi: Messages = {
   'account.subscribed': 'Pro',
   'account.free': 'Miễn phí',
 
+  'limit.rerollTitle': 'Đổi gợi ý là tính năng của gói Pro',
+  'limit.rerollBody':
+    'Gói miễn phí cho đổi gợi ý {count} lần mỗi lượt. Hãy chạm vào một gợi ý và sửa lại theo ý bạn trong bản nháp.',
+  'limit.rerollLater': 'Dùng mấy gợi ý này',
   'limit.title': 'Bạn đã dùng hết lượt miễn phí hôm nay',
   'limit.body': 'Gói miễn phí cho phép gửi {count} tin nhắn mỗi ngày. Lượt sẽ được làm mới {reset}.',
   'limit.pitch': 'Đăng ký để luyện tập thoải mái không lo giới hạn và xem lại toàn bộ hội thoại cũ.',
@@ -119,14 +123,10 @@ export const vi: Messages = {
   'chat.getFeedback': '✨ Nhận xét',
   'chat.thinking': 'Đang nghĩ…',
   'chat.suggestTitle': 'Xem gợi ý nên nói gì',
+  'chat.reroll': '🔄 Gợi ý khác',
+  'chat.rerollPro': '🔄 Gợi ý khác · Pro',
   'chat.suggest': '💡 Gợi ý',
-  'chat.expressTitle': 'Xem trước câu này nói bằng {lang} thế nào (chưa gửi)',
-  'chat.express': '🌐 Cách nói',
-  'chat.sketchTitle': 'Trau chuốt câu với huấn luyện viên trước khi gửi',
-  'chat.sketch': '✏️ Nháp',
   'chat.placeholder': 'Trả lời bằng {target}, khó quá thì dùng {native} cũng được',
-  'chat.clear': 'Xoá nội dung',
-  'chat.send': 'Gửi',
   'feedback.sayItLike': '💬 Bằng {lang}, bạn có thể nói',
   'feedback.natural': 'Tự nhiên hơn: ',
 
@@ -163,8 +163,6 @@ export const vi: Messages = {
   'sketch.coachThinking': 'Huấn luyện viên đang xem…',
   'sketch.askPlaceholder': 'Hỏi huấn luyện viên',
   'sketch.ask': 'Hỏi',
-  'sketch.toInput': 'Đưa vào ô nhập',
-  'sketch.convert': 'Chuyển sang {lang}',
   'sketch.sendThis': 'Gửi câu này',
 
   'notebook.title': 'Sổ tay · {lang}',

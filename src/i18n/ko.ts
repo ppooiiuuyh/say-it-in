@@ -40,6 +40,10 @@ export const ko = {
   'account.free': '무료',
 
   // 무료 한도 안내 창
+  'limit.rerollTitle': '후보 다시 뽑기는 구독 기능이에요',
+  'limit.rerollBody':
+    '무료로는 차례마다 후보를 {count}번 다시 뽑을 수 있어요. 지금 후보를 눌러 스케치에서 마음에 들게 고쳐 보세요.',
+  'limit.rerollLater': '지금 후보로 할게요',
   'limit.title': '오늘 무료 대화를 다 썼어요',
   'limit.body': '무료로는 하루에 메시지 {count}개까지 보낼 수 있어요. {reset} 다시 채워져요.',
   'limit.pitch': '구독하면 횟수 걱정 없이 계속 연습하고, 지난 대화도 모두 다시 볼 수 있어요.',
@@ -128,14 +132,10 @@ export const ko = {
   'chat.getFeedback': '✨ 피드백 받기',
   'chat.thinking': '생각 중…',
   'chat.suggestTitle': '할 말 후보 보기',
+  'chat.reroll': '🔄 다시 뽑기',
+  'chat.rerollPro': '🔄 다시 뽑기 · 구독',
   'chat.suggest': '💡 후보',
-  'chat.expressTitle': '입력한 말을 {lang}로 어떻게 하는지 먼저 보기 (보내지 않음)',
-  'chat.express': '🌐 표현',
-  'chat.sketchTitle': '보내기 전에 코치와 다듬어 보기',
-  'chat.sketch': '✏️ 스케치',
   'chat.placeholder': '{target}로, 어려우면 {native}로 답해도 돼요',
-  'chat.clear': '입력 지우기',
-  'chat.send': '보내기',
   'feedback.sayItLike': '💬 {lang}로는 이렇게 말해요',
   'feedback.natural': '자연스러운 표현: ',
 
@@ -174,8 +174,6 @@ export const ko = {
   'sketch.coachThinking': '코치가 보는 중…',
   'sketch.askPlaceholder': '코치에게 물어보기',
   'sketch.ask': '묻기',
-  'sketch.toInput': '입력창에 넣기',
-  'sketch.convert': '{lang}로 바꾸기',
   'sketch.sendThis': '이걸로 보내기',
 
   // 노트

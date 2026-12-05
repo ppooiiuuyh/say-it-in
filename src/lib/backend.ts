@@ -151,6 +151,8 @@ export type Limits = {
   freeDailyMessages: number
   sketchPerChat: number
   sketchPerChatPro: number
+  /** 무료: 차례마다 할 말 후보 다시 뽑기 횟수 */
+  freeSuggestRerolls?: number
   messagesUsed: number
   resetAt: string
 }

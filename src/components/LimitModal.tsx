@@ -13,6 +13,7 @@ export function LimitModal({
   onClose: () => void
 }) {
   const t = useT()
+  const reroll = info.kind === 'reroll'
   return (
     <div
       role="dialog"
@@ -21,10 +22,13 @@ export function LimitModal({
       onClick={onClose}
     >
       <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="text-4xl">🌙</div>
-        <h2 className="mt-3 text-xl font-bold">{t('limit.title')}</h2>
+        {/* kind 'reroll': 할 말 후보 다시 뽑기 (무료는 차례마다 1번) */}
+        <div className="text-4xl">{reroll ? '🔄' : '🌙'}</div>
+        <h2 className="mt-3 text-xl font-bold">{reroll ? t('limit.rerollTitle') : t('limit.title')}</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">
-          {t('limit.body', { count: info.limit ?? '', reset: resetText(info.resetAt) })}
+          {reroll
+            ? t('limit.rerollBody', { count: info.limit ?? 1 })
+            : t('limit.body', { count: info.limit ?? '', reset: resetText(info.resetAt) })}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">{t('limit.pitch')}</p>
         <button
@@ -34,7 +38,7 @@ export function LimitModal({
           {t('limit.upgrade')}
         </button>
         <button onClick={onClose} className="mt-2 w-full py-2 text-sm text-slate-500 hover:text-slate-900">
-          {t('limit.later')}
+          {reroll ? t('limit.rerollLater') : t('limit.later')}
         </button>
       </div>
     </div>

@@ -35,6 +35,10 @@ export const ja: Messages = {
   'account.subscribed': '登録中',
   'account.free': '無料',
 
+  'limit.rerollTitle': '候補の引き直しは有料プランの機能です',
+  'limit.rerollBody':
+    '無料プランでは、1ターンにつき{count}回まで候補を引き直せます。今の候補をタップして、スケッチで好きなように直してみましょう。',
+  'limit.rerollLater': '今の候補にします',
   'limit.title': '今日の無料分を使い切りました',
   'limit.body': '無料プランでは1日{count}件までメッセージを送れます。{reset}回復します。',
   'limit.pitch': '登録すると回数を気にせず練習でき、過去の会話もすべて見返せます。',
@@ -119,14 +123,10 @@ export const ja: Messages = {
   'chat.getFeedback': '✨ フィードバック',
   'chat.thinking': '考え中…',
   'chat.suggestTitle': '言えることの候補を見る',
+  'chat.reroll': '🔄 別の候補',
+  'chat.rerollPro': '🔄 別の候補 · 有料',
   'chat.suggest': '💡 候補',
-  'chat.expressTitle': '入力した内容を{lang}でどう言うか先に見る（送信はしません）',
-  'chat.express': '🌐 表現',
-  'chat.sketchTitle': '送る前にコーチと一緒に練る',
-  'chat.sketch': '✏️ スケッチ',
   'chat.placeholder': '{target}で。難しければ{native}でもOK',
-  'chat.clear': '入力を消す',
-  'chat.send': '送信',
   'feedback.sayItLike': '💬 {lang}ではこう言います',
   'feedback.natural': '自然な言い方：',
 
@@ -163,8 +163,6 @@ export const ja: Messages = {
   'sketch.coachThinking': 'コーチが確認中…',
   'sketch.askPlaceholder': 'コーチに質問する',
   'sketch.ask': '質問',
-  'sketch.toInput': '入力欄に入れる',
-  'sketch.convert': '{lang}にする',
   'sketch.sendThis': 'これで送る',
 
   'notebook.title': 'マイノート · {lang}',

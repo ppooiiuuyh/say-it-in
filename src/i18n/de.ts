@@ -38,6 +38,10 @@ export const de: Messages = {
   'account.subscribed': 'Pro',
   'account.free': 'Gratis',
 
+  'limit.rerollTitle': 'Neue Vorschläge gibt es mit Pro',
+  'limit.rerollBody':
+    'Kostenlos kannst du pro Runde {count}-mal neue Vorschläge holen. Tipp einfach einen an und passe ihn im Entwurf an.',
+  'limit.rerollLater': 'Ich nehme diese',
   'limit.title': 'Deine Gratis-Nachrichten für heute sind aufgebraucht',
   'limit.body': 'Im kostenlosen Plan hast du {count} Nachrichten pro Tag. Sie werden {reset} wieder aufgefüllt.',
   'limit.body_one': 'Im kostenlosen Plan hast du 1 Nachricht pro Tag. Sie wird {reset} wieder aufgefüllt.',
@@ -123,14 +127,10 @@ export const de: Messages = {
   'chat.getFeedback': '✨ Feedback',
   'chat.thinking': 'Denkt nach…',
   'chat.suggestTitle': 'Ideen für deine Antwort',
+  'chat.reroll': '🔄 Andere zeigen',
+  'chat.rerollPro': '🔄 Andere zeigen · Pro',
   'chat.suggest': '💡 Ideen',
-  'chat.expressTitle': 'Erst ansehen, wie man das auf {lang} sagt (wird nicht gesendet)',
-  'chat.express': '🌐 Formulieren',
-  'chat.sketchTitle': 'Nachricht vor dem Senden mit einem Coach feilen',
-  'chat.sketch': '✏️ Entwurf',
   'chat.placeholder': 'Antworte auf {target} – oder auf {native}, wenn du nicht weiterweißt',
-  'chat.clear': 'Löschen',
-  'chat.send': 'Senden',
   'feedback.sayItLike': '💬 Auf {lang} sagt man',
   'feedback.natural': 'Natürlicher: ',
 
@@ -167,8 +167,6 @@ export const de: Messages = {
   'sketch.coachThinking': 'Der Coach schaut drüber…',
   'sketch.askPlaceholder': 'Frag den Coach',
   'sketch.ask': 'Fragen',
-  'sketch.toInput': 'Ins Eingabefeld',
-  'sketch.convert': 'Auf {lang} umformulieren',
   'sketch.sendThis': 'So senden',
 
   'notebook.title': 'Meine Notizen · {lang}',

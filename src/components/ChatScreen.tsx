@@ -1,16 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  evaluateReply,
-  partnerReply,
-  suggestFromNative,
-  suggestReplies,
-  type ChatMessage,
-  type Feedback,
-} from '../lib/openai'
+import { evaluateReply, partnerReply, suggestReplies, type ChatMessage, type Feedback } from '../lib/openai'
 import { toneLabel, vocabLabel, type Session } from '../lib/session'
 import type { Settings } from '../lib/settings'
-import { getSession, saveSession, type SavedSession } from '../lib/history'
-import { track } from '../lib/backend'
+import { getSession, saveSession, type Candidate, type SavedSession } from '../lib/history'
+import { AiError, LIMIT_EVENT, serverMode, track } from '../lib/backend'
+import { usePlan } from '../lib/plan'
 import { looksNative } from '../lib/language'
 import { accentLabel, accentsFor, resolveAccent } from '../lib/languages'
 import { languageName, useT } from '../i18n'
@@ -37,8 +31,6 @@ type Props = {
   onSettingsChange: (settings: Settings) => void
 }
 
-type Suggestion = { text: string; sub: string }
-
 export function ChatScreen({
   settings,
   session,
@@ -57,16 +49,20 @@ export function ChatScreen({
   // 피드백을 받는 중인 메시지 index
   const [feedbackLoading, setFeedbackLoading] = useState<Record<number, boolean>>({})
   const [createdAt] = useState(() => restored?.createdAt ?? Date.now())
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  // 할 말 후보: 차례(메시지 수)마다 뽑아 둔 것을 기록과 함께 저장한다
+  const [candidates, setCandidates] = useState<Record<number, Candidate[]>>(restored?.candidates ?? {})
+  const [rerolls, setRerolls] = useState<Record<number, number>>(restored?.rerolls ?? {})
+  const [showCandidates, setShowCandidates] = useState(false)
   const [showTranslation, setShowTranslation] = useState(true)
+  // 스케치가 기본 입력 창이다. 입력칸을 누르면 열린다
   const [sketching, setSketching] = useState(false)
+  const plan = usePlan()
   // 옆 패널에 해설을 띄울 문장
   const [explaining, setExplaining] = useState<string | null>(null)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
   const started = useRef(false)
   const t = useT()
   const target = languageName(settings.targetLanguage)
@@ -74,7 +70,7 @@ export function ChatScreen({
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, suggestions])
+  }, [messages, showCandidates])
 
   async function run(task: () => Promise<void>) {
     setBusy(true)
@@ -82,6 +78,8 @@ export function ChatScreen({
     try {
       await task()
     } catch (e) {
+      // 무료 한도는 안내 창이 따로 뜬다
+      if (e instanceof AiError && e.info.error === 'free_limit' && e.info.kind === 'reroll') return
       setError(e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
@@ -105,8 +103,20 @@ export function ChatScreen({
       session,
       messages,
       feedbacks,
+      candidates,
+      rerolls,
     })
-  }, [messages, feedbacks, sessionId, createdAt, session, settings.nativeLanguage, settings.targetLanguage])
+  }, [
+    messages,
+    feedbacks,
+    candidates,
+    rerolls,
+    sessionId,
+    createdAt,
+    session,
+    settings.nativeLanguage,
+    settings.targetLanguage,
+  ])
 
   // 첫 인사: 상황에 맞춰 AI가 먼저 말을 건다 (기록에서 이어 볼 때는 생략)
   useEffect(() => {
@@ -118,19 +128,32 @@ export function ChatScreen({
     })
   }, [settings, session]) // eslint-disable-line react-hooks/exhaustive-deps -- 최초 1회만
 
-  // 할 말 후보
-  const loadSuggestions = () =>
+  // 할 말 후보: 이번 차례에 뽑아 둔 게 있으면 그대로 보여 준다
+  const turn = messages.length
+  const current = candidates[turn]
+  const fetchCandidates = () =>
     run(async () => {
       const { suggestions } = await suggestReplies(settings, session, messages)
-      setSuggestions(suggestions.map((s) => ({ text: s.text, sub: s.meaning })))
+      setCandidates((prev) => ({ ...prev, [turn]: suggestions.map((s) => ({ text: s.text, sub: s.meaning })) }))
+      setShowCandidates(true)
     })
-
-  // 내 언어 → 표현 제안
-  const askExpression = () =>
-    run(async () => {
-      const { suggestions } = await suggestFromNative(settings, session, messages, input.trim())
-      setSuggestions(suggestions.map((s) => ({ text: s.text, sub: s.note })))
-    })
+  const openCandidates = () => {
+    if (current) setShowCandidates((v) => !v)
+    else fetchCandidates()
+  }
+  // 다시 뽑기: 무료는 차례마다 1번, 구독은 무제한 (서버도 같은 규칙으로 막는다)
+  const used = rerolls[turn] ?? 0
+  const rerollLocked = serverMode && plan !== 'pro' && used >= FREE_REROLLS
+  const reroll = () => {
+    if (rerollLocked) {
+      window.dispatchEvent(
+        new CustomEvent(LIMIT_EVENT, { detail: { error: 'free_limit', kind: 'reroll', limit: FREE_REROLLS } }),
+      )
+      return
+    }
+    setRerolls((prev) => ({ ...prev, [turn]: used + 1 }))
+    fetchCandidates()
+  }
 
   // 보내기: 피드백 + 상대 답장
   // 내 답 하나에 대한 피드백 요청 (자동이든 수동이든). 실패하면 버튼이 남아 다시 누를 수 있다
@@ -159,19 +182,15 @@ export function ChatScreen({
       const index = history.length - 1
       setMessages(history)
       setInput('')
+      setSketching(false)
       track('message_sent', { turn: index, length: text.length, native: looksNative(text, settings.nativeLanguage) })
-      setSuggestions([])
+      setShowCandidates(false)
       if (settings.autoFeedback) requestFeedback(index, messages, text)
       const reply = await partnerReply(settings, session, history)
       setMessages([...history, { role: 'assistant', content: reply.text, translation: reply.translation }])
     })
 
-  // 사용자 언어로 써도 그대로 보낼 수 있다. 표현만 먼저 보고 싶으면 🌐 버튼
-  const inputIsNative = looksNative(input, settings.nativeLanguage)
   const accents = accentsFor(settings.targetLanguage)
-  // 후보·표현·스케치 버튼: 좁은 화면에서는 윗줄에 균등 배치, 넓은 화면에서는 입력창 양옆
-  const toolButton =
-    'flex-1 rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium transition disabled:opacity-40 sm:flex-none sm:py-3'
   const accent = resolveAccent(settings.targetLanguage, settings.accent)
 
   return (
@@ -313,99 +332,60 @@ export function ChatScreen({
             <div ref={bottomRef} />
           </main>
 
-          {suggestions.length > 0 && (
+          {showCandidates && current && (
             <div className="flex flex-col gap-2 border-t border-slate-100 px-5 py-3">
-              {suggestions.map((s, i) => (
+              {current.map((c, i) => (
                 <div
                   key={i}
                   role="button"
                   tabIndex={0}
+                  // 후보를 누르면 스케치에 초안으로 넣는다. 거기서 다듬거나 바로 보낸다
                   onClick={() => {
-                    setInput(s.text)
-                    setSuggestions([])
+                    setInput(c.text)
+                    setShowCandidates(false)
+                    setSketching(true)
                   }}
                   className="flex cursor-pointer flex-wrap items-center gap-x-1 gap-y-2 rounded-xl border border-brand-100 bg-brand-50 px-4 py-2 text-left transition hover:border-brand-500"
                 >
                   <div className="flex-1">
-                    <div className="font-medium">{s.text}</div>
-                    <div className="text-xs text-slate-500">{s.sub}</div>
+                    <div className="font-medium">{c.text}</div>
+                    <div className="text-xs text-slate-500">{c.sub}</div>
                   </div>
-                  <SpeakButton settings={settings} session={session} text={s.text} />
-                  <Explain text={s.text} />
+                  <SpeakButton settings={settings} session={session} text={c.text} />
+                  <Explain text={c.text} />
                 </div>
               ))}
+              <button
+                onClick={reroll}
+                disabled={busy}
+                className="self-end rounded-full px-3 py-1 text-xs text-slate-500 ring-1 ring-slate-200 hover:ring-brand-500 disabled:opacity-40"
+              >
+                {rerollLocked ? t('chat.rerollPro') : t('chat.reroll')}
+              </button>
             </div>
           )}
 
-          {/* 좁은 화면: 도구 버튼을 윗줄로 올리고 입력창은 한 줄 전체를 쓴다. 넓은 화면(sm 이상): 한 줄 */}
-          <footer className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-end">
-            <div className="flex gap-2 sm:contents">
-              <button
-                onClick={loadSuggestions}
-                disabled={busy || messages.length === 0}
-                title={t('chat.suggestTitle')}
-                className={`${toolButton} sm:order-1`}
-              >
-                {t('chat.suggest')}
-              </button>
-              <button
-                onClick={askExpression}
-                disabled={busy || !input.trim()}
-                title={t('chat.expressTitle', { lang: target })}
-                className={`${toolButton} sm:order-2 ${
-                  inputIsNative ? 'bg-brand-100 text-brand-700 ring-1 ring-brand-500' : ''
-                }`}
-              >
-                {t('chat.express')}
-              </button>
-              <button
-                onClick={() => setSketching(true)}
-                disabled={busy || messages.length === 0}
-                title={t('chat.sketchTitle')}
-                className={`${toolButton} sm:order-4`}
-              >
-                {t('chat.sketch')}
-              </button>
-            </div>
-            <div className="flex items-end gap-2 sm:contents">
-              {/* 입력창 + 지우기(✕) */}
-              <div className="relative min-w-0 flex-1 sm:order-3">
-                <textarea
-                  ref={inputRef}
-                  rows={1}
-                  value={input}
-                  placeholder={t('chat.placeholder', { target, native })}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                      e.preventDefault()
-                      if (input.trim() && !busy) send()
-                    }
-                  }}
-                  className="block w-full resize-none rounded-xl border border-slate-200 py-3 pr-10 pl-4 outline-none focus:border-brand-500"
-                />
-                {input && (
-                  <button
-                    onClick={() => {
-                      setInput('')
-                      inputRef.current?.focus()
-                    }}
-                    title={t('chat.clear')}
-                    aria-label={t('chat.clear')}
-                    className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-sm text-slate-400 transition hover:bg-black/5 hover:text-slate-700"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-              <button
-                onClick={() => send()}
-                disabled={busy || !input.trim()}
-                className="shrink-0 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40 sm:order-5"
-              >
-                {t('chat.send')}
-              </button>
-            </div>
+          {/* 입력칸을 누르면 스케치가 열린다(기본 입력 창). 보내기는 스케치의 "이걸로 보내기" 하나 */}
+          <footer className="flex items-center gap-2 border-t border-slate-100 px-4 py-3">
+            <button
+              onClick={openCandidates}
+              disabled={busy || messages.length === 0}
+              title={t('chat.suggestTitle')}
+              className={`shrink-0 rounded-xl px-3 py-3 text-sm font-medium transition disabled:opacity-40 ${
+                showCandidates ? 'bg-brand-100 text-brand-700' : 'bg-slate-100'
+              }`}
+            >
+              {t('chat.suggest')}
+            </button>
+            <button
+              onClick={() => setSketching(true)}
+              disabled={messages.length === 0}
+              className={`min-w-0 flex-1 truncate rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-brand-500 disabled:opacity-40 ${
+                input ? 'text-slate-900' : 'text-slate-400'
+              }`}
+            >
+              {input || t('chat.placeholder', { target, native })}
+            </button>
           </footer>
 
           {sketching && (
@@ -414,15 +394,13 @@ export function ChatScreen({
               session={session}
               history={messages}
               initialDraft={input}
-              onClose={() => setSketching(false)}
-              onApply={(draft) => {
+              sending={busy}
+              // 닫아도 쓰던 초안은 입력칸에 남는다
+              onClose={(draft) => {
                 setInput(draft)
                 setSketching(false)
               }}
-              onSend={(draft) => {
-                setSketching(false)
-                send(draft)
-              }}
+              onSend={(draft) => send(draft)}
             />
           )}
         </div>
@@ -472,3 +450,5 @@ function FeedbackCard({
     </div>
   )
 }
+
+const FREE_REROLLS = 1

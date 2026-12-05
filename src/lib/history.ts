@@ -13,7 +13,13 @@ export type SavedSession = {
   messages: ChatMessage[]
   /** 메시지 index → 피드백 */
   feedbacks: Record<number, Feedback>
+  /** 차례(그때의 메시지 수) → 뽑아 둔 할 말 후보. 다시 열어도 새로 뽑지 않는다 */
+  candidates?: Record<number, Candidate[]>
+  /** 차례 → 후보를 다시 뽑은 횟수 */
+  rerolls?: Record<number, number>
 }
+
+export type Candidate = { text: string; sub: string }
 
 const STORAGE_KEY = 'say-it-in:sessions'
 const LIMIT = 100
@@ -56,7 +62,9 @@ export function newSessionId(): string {
 /** 피드백 평균 점수 (없으면 null) */
 export function averageScore(saved: SavedSession) {
   // 0점(연습 언어가 아닌 말로 보낸 턴)은 평균에서 뺀다
-  const scores = Object.values(saved.feedbacks).map((f) => f.score).filter((s) => s > 0)
+  const scores = Object.values(saved.feedbacks)
+    .map((f) => f.score)
+    .filter((s) => s > 0)
   return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null
 }
 

@@ -40,6 +40,8 @@ const WEB_GUEST_DAILY_LIMIT = Number(Deno.env.get('AI_WEB_GUEST_DAILY_LIMIT') ??
 const FREE_DAILY_MESSAGES = Number(Deno.env.get('FREE_DAILY_MESSAGES') ?? '20')
 const SKETCH_PER_CHAT = Number(Deno.env.get('SKETCH_PER_CHAT') ?? '5')
 const SKETCH_PER_CHAT_PRO = Number(Deno.env.get('SKETCH_PER_CHAT_PRO') ?? '30')
+// 할 말 후보 다시 뽑기: 무료는 차례마다 1번
+const FREE_SUGGEST_REROLLS = Number(Deno.env.get('FREE_SUGGEST_REROLLS') ?? '1')
 /**
  * 구독자 고품질 음성(OpenAI TTS). 무료 사용자는 기기 내장 음성만 쓴다.
  * TODO(TTS): gpt-4o-mini-tts는 2027-01-06 종료 예정. 그 전에 Azure 등 다른 TTS로 옮길 것 (docs/tts.md)
@@ -100,6 +102,7 @@ async function limitsFor(user: { id: string; is_anonymous?: boolean }, deviceHas
     freeDailyMessages: FREE_DAILY_MESSAGES,
     sketchPerChat: SKETCH_PER_CHAT,
     sketchPerChatPro: SKETCH_PER_CHAT_PRO,
+    freeSuggestRerolls: FREE_SUGGEST_REROLLS,
     messagesUsed: await messagesToday(user.id, deviceHash, guest, since),
     resetAt,
   }
@@ -165,7 +168,8 @@ function newInput(req: AiRequest): string | null {
     case 'explain':
       return req.text
     case 'suggest':
-      return null
+      // 차례마다 후보를 몇 번 뽑았는지 세려고, 대화 길이를 차례 표시로 남긴다
+      return `turn:${req.history.length}`
   }
 }
 
@@ -653,6 +657,20 @@ Deno.serve(async (request) => {
       .eq('task', 'sketch')
       .eq('ok', true)
     if ((count ?? 0) >= sketchLimit) return json(429, { error: 'sketch_limit', limit: sketchLimit })
+  }
+
+  // 2-4) 할 말 후보: 차례마다 처음 1번 + 다시 뽑기 무료 1번 (구독은 무제한). 앱이 뽑은 후보를 기기에 저장해 둔다
+  if (req.task === 'suggest' && sessionId && !subscribed) {
+    const { count } = await admin
+      .from('ai_usage')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('session_id', sessionId)
+      .eq('task', 'suggest')
+      .eq('input', `turn:${req.history.length}`)
+      .eq('ok', true)
+    if ((count ?? 0) >= 1 + FREE_SUGGEST_REROLLS)
+      return json(402, { error: 'free_limit', kind: 'reroll', limit: FREE_SUGGEST_REROLLS })
   }
 
   // 3) OpenAI 호출

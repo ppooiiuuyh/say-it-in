@@ -14,17 +14,18 @@ type Props = {
   session: Session
   history: ChatMessage[]
   initialDraft: string
-  /** 다듬은 초안을 입력창으로 돌려보낸다 */
-  onApply: (draft: string) => void
-  /** 다듬은 초안을 바로 보낸다 */
+  /** 상대가 답하는 중이면 보내기를 잠깐 막는다 */
+  sending: boolean
+  /** 초안을 보낸다 */
   onSend: (draft: string) => void
-  onClose: () => void
+  /** 닫기. 쓰던 초안을 돌려준다 */
+  onClose: (draft: string) => void
 }
 
 type CoachMessage = SideMessage & { revised?: string }
 
-/** 보내기 전에 초안을 두고 코치와 상의하는 패널 */
-export function SketchPanel({ settings, session, history, initialDraft, onApply, onSend, onClose }: Props) {
+/** 기본 입력 창: 초안을 쓰고(말로도), 필요하면 코치와 다듬은 뒤 보낸다 */
+export function SketchPanel({ settings, session, history, initialDraft, sending, onSend, onClose }: Props) {
   const [draft, setDraft] = useState(initialDraft)
   const [thread, setThread] = useState<CoachMessage[]>([])
   const [question, setQuestion] = useState('')
@@ -119,11 +120,11 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
   }
 
   return (
-    <div className="absolute inset-0 z-10 flex flex-col justify-end bg-slate-900/30" onClick={onClose}>
+    <div className="absolute inset-0 z-10 flex flex-col justify-end bg-slate-900/30" onClick={() => onClose(draft)}>
       <div className="flex max-h-[85%] flex-col rounded-t-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <h2 className="font-bold">{t('sketch.title')}</h2>
-          <button onClick={onClose} className="text-sm text-slate-500 hover:text-slate-900">
+          <button onClick={() => onClose(draft)} className="text-sm text-slate-500 hover:text-slate-900">
             {t('common.close')}
           </button>
         </div>
@@ -135,6 +136,14 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
             value={draft}
             placeholder={t('sketch.placeholder', { target, native })}
             onChange={(e) => setDraft(e.target.value)}
+            // 입력칸을 눌러 열었으니 바로 쓸 수 있게. Enter는 보내기, Shift+Enter는 줄바꿈
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                if (draft.trim() && !sending && !listening) onSend(draft)
+              }
+            }}
             className="w-full resize-none rounded-xl border border-brand-100 bg-brand-50 py-3 pr-11 pl-4 outline-none focus:border-brand-500"
           />
           {draft && (
@@ -252,31 +261,13 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
               {t('sketch.ask')}
             </button>
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => onApply(draft)}
-              className="flex-1 rounded-xl bg-slate-200 py-2.5 text-sm font-semibold hover:bg-slate-300"
-            >
-              {t('sketch.toInput')}
-            </button>
-            {draftIsNative ? (
-              <button
-                onClick={() => ask(toTarget)}
-                disabled={busy}
-                className="flex-1 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
-              >
-                {t('sketch.convert', { lang: target })}
-              </button>
-            ) : (
-              <button
-                onClick={() => onSend(draft)}
-                disabled={!draft.trim()}
-                className="flex-1 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
-              >
-                {t('sketch.sendThis')}
-              </button>
-            )}
-          </div>
+          <button
+            onClick={() => onSend(draft)}
+            disabled={!draft.trim() || sending || listening}
+            className="w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
+          >
+            {t('sketch.sendThis')}
+          </button>
         </div>
       </div>
     </div>

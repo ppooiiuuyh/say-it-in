@@ -36,6 +36,10 @@ export const en: Messages = {
   'account.subscribed': 'Pro',
   'account.free': 'Free',
 
+  'limit.rerollTitle': 'More picks are a Pro feature',
+  'limit.rerollBody':
+    'On the free plan you can get new picks {count} time each turn. Tap a pick and shape it your way in Sketch.',
+  'limit.rerollLater': "I'll use these",
   'limit.title': "You've used today's free chats",
   'limit.body': 'The free plan includes {count} messages a day. They refill {reset}.',
   'limit.body_one': 'The free plan includes 1 message a day. It refills {reset}.',
@@ -120,14 +124,10 @@ export const en: Messages = {
   'chat.getFeedback': '✨ Get feedback',
   'chat.thinking': 'Thinking…',
   'chat.suggestTitle': 'See ideas for what to say',
+  'chat.reroll': '🔄 Show others',
+  'chat.rerollPro': '🔄 Show others · Pro',
   'chat.suggest': '💡 Ideas',
-  'chat.expressTitle': 'See how to say this in {lang} first (won’t send)',
-  'chat.express': '🌐 Phrase it',
-  'chat.sketchTitle': 'Polish your message with a coach before sending',
-  'chat.sketch': '✏️ Sketch',
   'chat.placeholder': 'Reply in {target}, or {native} if you’re stuck',
-  'chat.clear': 'Clear',
-  'chat.send': 'Send',
   'feedback.sayItLike': '💬 In {lang}, you’d say',
   'feedback.natural': 'More natural: ',
 
@@ -164,8 +164,6 @@ export const en: Messages = {
   'sketch.coachThinking': 'Coach is looking…',
   'sketch.askPlaceholder': 'Ask the coach',
   'sketch.ask': 'Ask',
-  'sketch.toInput': 'Move to message box',
-  'sketch.convert': 'Put in {lang}',
   'sketch.sendThis': 'Send this',
 
   'notebook.title': 'My notes · {lang}',
