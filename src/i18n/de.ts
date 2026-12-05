@@ -57,7 +57,7 @@ export const de: Messages = {
   'plans.perChat': '{count} pro Gespräch',
   'plans.rowVoice': 'Anhören',
   'plans.deviceVoice': 'Gerätestimme',
-  'plans.deviceVoicePlus': 'Gerätestimme (HD-Stimmen folgen)',
+  'plans.hdVoice': 'HD-Stimme',
   'plans.fairUse': '* Unbegrenzt bei normaler Nutzung. Eine Obergrenze verhindert Automatisierung und geteilte Konten.',
   'plans.productName': 'Say It In Pro',
   'plans.price': '4.900 ₩/Monat (bald verfügbar)',
@@ -202,6 +202,8 @@ export const de: Messages = {
   'settings.deviceVoiceHint':
     'Nutzt die Stimmen auf deinem Handy. Regionale Akzente werden in Standardaussprache gelesen.',
   'settings.openaiVoiceHint': 'OpenAI-Stimmen werden am 6. Januar 2027 eingestellt.',
+  'settings.hdVoiceHint': 'Mit deinem Abo wird mit einer HD-Stimme vorgelesen.',
+  'settings.freeVoiceHint': 'Nutzt die Stimmen auf deinem Gerät. Mit Abo hörst du eine HD-Stimme.',
   'tts.device': 'Gerät (kostenlos)',
   'tts.openai': 'OpenAI (HD, kostenpflichtig)',
   'settings.voiceTimbre': 'Stimme',
@@ -220,7 +222,6 @@ export const de: Messages = {
   'preview.loading': '⏳ Wird vorbereitet…',
   'preview.playing': '🔊 Läuft…',
   'preview.error': '⚠️ Nochmal',
-  'settings.autoSpeak': 'KI-Antworten automatisch vorlesen',
   'settings.autoFeedback': 'Automatisch Feedback zu meinen Antworten',
   'settings.retention':
     'Zur Verbesserung des Dienstes speichern wir Gespräche einen Monat lang auf unseren Servern. Audio bleibt auf diesem Gerät.',

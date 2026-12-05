@@ -14,7 +14,7 @@ import { track } from '../lib/backend'
 import { looksNative } from '../lib/language'
 import { accentLabel, accentsFor, resolveAccent } from '../lib/languages'
 import { languageName, useT } from '../i18n'
-import { speak, speechStyle, stopSpeaking } from '../lib/speech'
+import { stopSpeaking } from '../lib/speech'
 import { SketchPanel } from './SketchPanel'
 import { ExplainContext } from '../lib/explainContext'
 import { Explain, ExplainPanel } from './Explain'
@@ -89,9 +89,6 @@ export function ChatScreen({
   }
 
   // 자동 읽기 설정이면 AI 답장을 읽어 준다 (실패해도 대화는 계속)
-  const autoSpeak = (text: string) => {
-    if (settings.autoSpeak) speak(settings, text, speechStyle(settings, session)).catch(() => {})
-  }
 
   // 화면을 떠나면 읽던 음성을 멈춘다
   useEffect(() => stopSpeaking, [])
@@ -118,7 +115,6 @@ export function ChatScreen({
     run(async () => {
       const opening = await partnerReply(settings, session, [])
       setMessages([{ role: 'assistant', content: opening.text, translation: opening.translation }])
-      autoSpeak(opening.text)
     })
   }, [settings, session]) // eslint-disable-line react-hooks/exhaustive-deps -- 최초 1회만
 
@@ -168,7 +164,6 @@ export function ChatScreen({
       if (settings.autoFeedback) requestFeedback(index, messages, text)
       const reply = await partnerReply(settings, session, history)
       setMessages([...history, { role: 'assistant', content: reply.text, translation: reply.translation }])
-      autoSpeak(reply.text)
     })
 
   // 사용자 언어로 써도 그대로 보낼 수 있다. 표현만 먼저 보고 싶으면 🌐 버튼

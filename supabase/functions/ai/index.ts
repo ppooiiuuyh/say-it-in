@@ -25,10 +25,18 @@ const WEB_GUEST_DAILY_LIMIT = Number(Deno.env.get('AI_WEB_GUEST_DAILY_LIMIT') ??
 /**
  * 무료 요금제 한도 (구독자는 공정 사용 상한만 적용). 숫자는 아직 확정 전이라 비밀값으로 바꾼다.
  * - 하루 메시지: 사용자가 보낸 대화 메시지 수(상대 답장 요청 중 사용자 입력이 있는 것). 첫 인사·후보·설명 등은 안 셈
- * - 스케치: 대화(채팅) 하나당 횟수. 구독자에게도 적용한다(사용자 결정: 채팅당 제한은 괜찮음)
+ * - 스케치: 대화(채팅) 하나당 횟수. 무료 5회(사용자 결정 2026-12-05), 구독자 30회
  */
 const FREE_DAILY_MESSAGES = Number(Deno.env.get('FREE_DAILY_MESSAGES') ?? '20')
-const SKETCH_PER_CHAT = Number(Deno.env.get('SKETCH_PER_CHAT') ?? '30')
+const SKETCH_PER_CHAT = Number(Deno.env.get('SKETCH_PER_CHAT') ?? '5')
+const SKETCH_PER_CHAT_PRO = Number(Deno.env.get('SKETCH_PER_CHAT_PRO') ?? '30')
+/**
+ * 구독자 고품질 음성(OpenAI TTS). 무료 사용자는 기기 내장 음성만 쓴다.
+ * TODO(TTS): gpt-4o-mini-tts는 2027-01-06 종료 예정. 그 전에 Azure 등 다른 TTS로 옮길 것 (docs/tts.md)
+ */
+const TTS_MODEL = Deno.env.get('TTS_MODEL') ?? 'gpt-4o-mini-tts'
+const TTS_VOICES = ['marin', 'cedar', 'coral', 'sage', 'shimmer', 'ash', 'verse', 'ballad']
+const TTS_MAX_CHARS = 1000
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 
 /** 한국 시간 기준 오늘 0시와 내일 0시 (하루 한도는 한국 자정에 초기화) */
@@ -81,6 +89,7 @@ async function limitsFor(user: { id: string; is_anonymous?: boolean }, deviceHas
     plan: subscribed ? 'pro' : 'free',
     freeDailyMessages: FREE_DAILY_MESSAGES,
     sketchPerChat: SKETCH_PER_CHAT,
+    sketchPerChatPro: SKETCH_PER_CHAT_PRO,
     messagesUsed: await messagesToday(user.id, deviceHash, guest, since),
     resetAt,
   }
@@ -164,6 +173,66 @@ function outputText(res: OpenAIResponse) {
     .join('')
 }
 
+type TtsBody = {
+  text?: unknown
+  voice?: unknown
+  instructions?: unknown
+  speed?: unknown
+  sessionId?: unknown
+  device?: { platform?: unknown; hash?: unknown }
+}
+
+/** 구독자 고품질 음성: OpenAI TTS mp3를 그대로 돌려준다. 앱이 기기에서 캐시한다. 공정 사용 상한에 같이 센다 */
+async function tts(user: { id: string; is_anonymous?: boolean }, body: TtsBody) {
+  if (user.is_anonymous || !(await hasActiveSubscription(user.id))) return json(403, { error: 'pro_only' })
+  const text = typeof body.text === 'string' ? body.text.trim().slice(0, TTS_MAX_CHARS) : ''
+  if (!text) return json(400, { error: 'bad_request' })
+  const voice = typeof body.voice === 'string' && TTS_VOICES.includes(body.voice) ? body.voice : TTS_VOICES[0]
+  const instructions = typeof body.instructions === 'string' ? body.instructions.slice(0, 500) : undefined
+  const speed = Math.min(1.5, Math.max(0.5, Number(body.speed) || 1))
+
+  const { since, resetAt } = kstDay()
+  const { count } = await admin
+    .from('ai_usage')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .eq('ok', true)
+    .gte('created_at', since)
+  if ((count ?? 0) >= DAILY_LIMIT) return json(429, { error: 'daily_limit', resetAt })
+
+  const started = Date.now()
+  const res = await fetch('https://api.openai.com/v1/audio/speech', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: TTS_MODEL, voice, input: text, instructions, speed, response_format: 'mp3' }),
+  })
+  const log = async (fields: Record<string, unknown>) => {
+    const { error } = await admin.from('ai_usage').insert({
+      user_id: user.id,
+      session_id: typeof body.sessionId === 'string' ? body.sessionId.slice(0, 64) : null,
+      device_hash: deviceHashOf(body),
+      platform: typeof body.device?.platform === 'string' ? body.device.platform.slice(0, 16) : null,
+      task: 'tts',
+      model: TTS_MODEL,
+      input: text,
+      // 음성 원가는 글자 수로 계산된다. 토큰 칸에 글자 수를 적어 둔다
+      input_tokens: text.length,
+      latency_ms: Date.now() - started,
+      ...fields,
+    })
+    if (error) console.error('usage log failed', error)
+  }
+  if (!res.ok) {
+    const detail = await res.text()
+    console.error('openai tts error', res.status, detail)
+    await log({ ok: false, error: `openai ${res.status}: ${detail.slice(0, 500)}` })
+    return json(502, { error: 'upstream', status: res.status })
+  }
+  const audio = await res.arrayBuffer()
+  await log({})
+  return new Response(audio, { status: 200, headers: { ...CORS, 'Content-Type': 'application/octet-stream' } })
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' })
@@ -187,6 +256,8 @@ Deno.serve(async (request) => {
   }
   // 한도 조회 (구독 페이지·남은 횟수 표시용). AI는 부르지 않는다
   if ((body as { action?: string }).action === 'limits') return json(200, await limitsFor(user, deviceHashOf(body)))
+  // 고품질 음성 (구독자만)
+  if ((body as { action?: string }).action === 'tts') return await tts(user, body as TtsBody)
   if (!valid(body.request)) return json(400, { error: 'bad_request' })
   const req = trim(body.request)
   const model = body.model && ALLOWED_MODELS.includes(body.model) ? body.model : ALLOWED_MODELS[0]
@@ -226,8 +297,9 @@ Deno.serve(async (request) => {
       return json(402, { error: 'free_limit', kind: 'messages', limit: FREE_DAILY_MESSAGES, resetAt })
   }
 
-  // 2-3) 스케치: 채팅당 횟수 (모든 사용자)
+  // 2-3) 스케치: 채팅당 횟수 (무료 5회, 구독 30회)
   if (req.task === 'sketch' && sessionId) {
+    const sketchLimit = subscribed ? SKETCH_PER_CHAT_PRO : SKETCH_PER_CHAT
     const { count } = await admin
       .from('ai_usage')
       .select('id', { count: 'exact', head: true })
@@ -235,7 +307,7 @@ Deno.serve(async (request) => {
       .eq('session_id', sessionId)
       .eq('task', 'sketch')
       .eq('ok', true)
-    if ((count ?? 0) >= SKETCH_PER_CHAT) return json(429, { error: 'sketch_limit', limit: SKETCH_PER_CHAT })
+    if ((count ?? 0) >= sketchLimit) return json(429, { error: 'sketch_limit', limit: sketchLimit })
   }
 
   // 3) OpenAI 호출

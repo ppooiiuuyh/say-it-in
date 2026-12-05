@@ -13,6 +13,8 @@ import { newSessionId, type SavedSession } from './lib/history'
 import type { Session } from './lib/session'
 import { loadSettings, saveSettings, type Settings } from './lib/settings'
 import { localeOf, setLocale, useT } from './i18n'
+import { usePlan } from './lib/plan'
+import { setHdVoice } from './lib/speech'
 
 type Screen = 'home' | 'notebook' | 'settings' | 'plans' | 'new' | 'briefing' | 'chat'
 
@@ -46,6 +48,9 @@ export default function App() {
   }, [])
 
   const t = useT()
+  // 구독자는 음성 듣기를 고품질로
+  const plan = usePlan()
+  useEffect(() => setHdVoice(plan === 'pro'), [plan])
   const updateSettings = (next: Settings) => {
     saveSettings(next)
     setLocale(localeOf(next.nativeLanguage))

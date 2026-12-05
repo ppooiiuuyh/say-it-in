@@ -20,6 +20,7 @@ export function PlansScreen({ onBack, backLabel }: { onBack: () => void; backLab
 
   const freeMessages = limits?.freeDailyMessages
   const sketch = limits?.sketchPerChat
+  const sketchPro = limits?.sketchPerChatPro
 
   const subscribe = async () => {
     track('subscribe_click', { loggedIn: !!account && !account.anonymous })
@@ -45,9 +46,9 @@ export function PlansScreen({ onBack, backLabel }: { onBack: () => void; backLab
     [
       t('plans.rowSketch'),
       sketch ? t('plans.perChat', { count: sketch }) : '✓',
-      sketch ? t('plans.perChat', { count: sketch }) : '✓',
+      sketchPro ? t('plans.perChat', { count: sketchPro }) : '✓',
     ],
-    [t('plans.rowVoice'), t('plans.deviceVoice'), t('plans.deviceVoicePlus')],
+    [t('plans.rowVoice'), t('plans.deviceVoice'), t('plans.hdVoice')],
   ]
 
   return (

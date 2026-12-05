@@ -150,8 +150,19 @@ export type Limits = {
   plan: 'free' | 'pro'
   freeDailyMessages: number
   sketchPerChat: number
+  sketchPerChatPro: number
   messagesUsed: number
   resetAt: string
+}
+
+/** 구독자 고품질 음성: 서버가 OpenAI TTS로 만든 mp3 */
+export async function serverSpeech(opts: { text: string; voice: string; instructions: string; speed: number }) {
+  const [, device] = await Promise.all([ensureSession(), getDevice()])
+  const { data, error } = await supabase().functions.invoke<Blob>('ai', {
+    body: { action: 'tts', ...opts, sessionId: currentSessionId, device },
+  })
+  if (error || !data) throw error ?? new Error('no audio')
+  return new Blob([data], { type: 'audio/mpeg' })
 }
 
 /** 오늘 무료 한도와 사용량 (서버 모드가 아니면 null) */

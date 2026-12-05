@@ -6,6 +6,7 @@ import { accentOptions, languageOptions, previewLine, resolveAccent } from '../l
 import { speak, speechStyle, TTS_ENGINES, VOICES } from '../lib/speech'
 import { Button, Field, Select, TextInput } from './ui'
 import { localeOf, useT } from '../i18n'
+import { usePlan } from '../lib/plan'
 
 type Props = {
   settings: Settings
@@ -21,6 +22,8 @@ export function SettingsPanel({ settings, onSave, onCancel, backTo = 'home' }: P
   // "내 언어"를 고르면 저장 전에도 이 화면부터 그 언어로 보여 준다
   const locale = localeOf(draft.nativeLanguage)
   const t = useT(locale)
+  // 구독자는 고품질 음성 (서버 경유 OpenAI)
+  const hdVoice = usePlan() === 'pro'
   const set = (patch: Partial<Settings>) => setDraft({ ...draft, ...patch })
   const sameLanguage = draft.nativeLanguage === draft.targetLanguage
   // 입력이 멈추면 키가 통하는지 확인 (모델 목록 조회, 과금 없음)
@@ -175,23 +178,29 @@ export function SettingsPanel({ settings, onSave, onCancel, backTo = 'home' }: P
         />
       </Field>
 
-      <Field
-        label={t('settings.voice')}
-        hint={draft.ttsEngine === 'device' ? t('settings.deviceVoiceHint') : t('settings.openaiVoiceHint')}
-      >
-        <Select
-          value={draft.ttsEngine}
-          // 서버 모드에서는 사용자 OpenAI 키가 없으니 기기 음성만
-          options={(serverMode ? TTS_ENGINES.filter((e) => e === 'device') : TTS_ENGINES).map((id) => ({
-            id,
-            label: t(`tts.${id}`),
-          }))}
-          onChange={(ttsEngine) => set({ ttsEngine })}
-        />
-      </Field>
+      {serverMode ? (
+        // 서버 모드: 고를 것 없이 구독자는 고품질 음성, 무료는 기기 음성
+        <div className="flex flex-col gap-1.5 text-sm font-medium">
+          {t('settings.voice')}
+          <span className="text-xs font-normal text-slate-500">
+            {hdVoice ? t('settings.hdVoiceHint') : t('settings.freeVoiceHint')}
+          </span>
+        </div>
+      ) : (
+        <Field
+          label={t('settings.voice')}
+          hint={draft.ttsEngine === 'device' ? t('settings.deviceVoiceHint') : t('settings.openaiVoiceHint')}
+        >
+          <Select
+            value={draft.ttsEngine}
+            options={TTS_ENGINES.map((id) => ({ id, label: t(`tts.${id}`) }))}
+            onChange={(ttsEngine) => set({ ttsEngine })}
+          />
+        </Field>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
-        {draft.ttsEngine === 'openai' && (
+        {((serverMode && hdVoice) || (!serverMode && draft.ttsEngine === 'openai')) && (
           <Field label={t('settings.voiceTimbre')}>
             <Select
               value={draft.voice}
@@ -227,7 +236,9 @@ export function SettingsPanel({ settings, onSave, onCancel, backTo = 'home' }: P
         <button
           onClick={preview}
           disabled={
-            (draft.ttsEngine === 'openai' && !draft.apiKey) || previewing === 'loading' || previewing === 'playing'
+            (!serverMode && draft.ttsEngine === 'openai' && !draft.apiKey) ||
+            previewing === 'loading' ||
+            previewing === 'playing'
           }
           className="h-12 rounded-xl border border-brand-100 bg-brand-50 text-sm font-semibold text-brand-700 transition hover:border-brand-500 disabled:opacity-50"
         >
@@ -236,16 +247,6 @@ export function SettingsPanel({ settings, onSave, onCancel, backTo = 'home' }: P
       </div>
 
       <label className="flex items-center gap-2 text-sm font-medium">
-        <input
-          type="checkbox"
-          checked={draft.autoSpeak}
-          onChange={(e) => set({ autoSpeak: e.target.checked })}
-          className="h-4 w-4 accent-brand-600"
-        />
-        {t('settings.autoSpeak')}
-      </label>
-
-      <label className="-mt-2 flex items-center gap-2 text-sm font-medium">
         <input
           type="checkbox"
           checked={draft.autoFeedback}

@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { QueueStrategy, TextToSpeech } from '@capacitor-community/text-to-speech'
 import OpenAI from 'openai'
 import { t } from '../i18n'
+import { serverMode, serverSpeech } from './backend'
 import { resolveAccent } from './languages'
 import type { Session } from './session'
 import type { Settings } from './settings'
@@ -42,21 +43,29 @@ export function speechStyle(settings: Settings, session?: Session) {
 const cache = new Map<string, Promise<string>>()
 let current: HTMLAudioElement | null = null
 
+// 서버 모드에서 구독자면 고품질 음성(서버 경유 OpenAI). App이 요금제에 맞춰 켠다
+let hdVoice = false
+export function setHdVoice(on: boolean) {
+  hdVoice = on
+}
+
 function audioUrl(settings: Settings, text: string, style: string) {
-  const key = `${settings.voice}|${settings.speechSpeed}|${style}|${text}`
+  const key = `${serverMode ? 'server' : 'byok'}|${settings.voice}|${settings.speechSpeed}|${style}|${text}`
   let url = cache.get(key)
   if (!url) {
-    url = new OpenAI({ apiKey: settings.apiKey, dangerouslyAllowBrowser: true }).audio.speech
-      .create({
-        model: TTS_MODEL,
-        voice: settings.voice,
-        input: text,
-        instructions: style,
-        speed: settings.speechSpeed,
-        response_format: 'mp3',
-      })
-      .then((res) => res.blob())
-      .then((blob) => URL.createObjectURL(blob))
+    const blob = serverMode
+      ? serverSpeech({ text, voice: settings.voice, instructions: style, speed: settings.speechSpeed })
+      : new OpenAI({ apiKey: settings.apiKey, dangerouslyAllowBrowser: true }).audio.speech
+          .create({
+            model: TTS_MODEL,
+            voice: settings.voice,
+            input: text,
+            instructions: style,
+            speed: settings.speechSpeed,
+            response_format: 'mp3',
+          })
+          .then((res) => res.blob())
+    url = blob.then((b) => URL.createObjectURL(b))
     // 실패한 요청은 캐시에 남기지 않는다
     url.catch(() => cache.delete(key))
     cache.set(key, url)
@@ -108,7 +117,9 @@ export async function speak(
   style: string,
   { onStart }: { onStart?: () => void } = {},
 ) {
-  if (settings.ttsEngine !== 'openai') return speakDevice(settings, text, onStart)
+  // 서버 모드: 구독자는 고품질, 무료는 기기 음성. BYOK 모드: 설정에서 고른 엔진
+  const useOpenAi = serverMode ? hdVoice : settings.ttsEngine === 'openai'
+  if (!useOpenAi) return speakDevice(settings, text, onStart)
   const url = await audioUrl(settings, text, style)
   stopSpeaking()
   const audio = new Audio(url)

@@ -33,8 +33,6 @@ export type Settings = {
   speechSpeed: number
   /** 내 답을 보낼 때마다 자동으로 피드백 받을지 */
   autoFeedback: boolean
-  /** AI 답장을 자동으로 읽어 줄지 */
-  autoSpeak: boolean
 }
 
 const STORAGE_KEY = 'say-it-in:settings'
@@ -56,7 +54,6 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: 'marin',
   accent: 'american',
   speechSpeed: 1,
-  autoSpeak: false,
   autoFeedback: true,
 }
 
@@ -64,6 +61,8 @@ export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     const loaded: Settings = { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : {}) }
+    // 없앤 설정(자동 읽기)은 버린다
+    delete (loaded as Partial<Settings> & { autoSpeak?: boolean }).autoSpeak
     // 목록에 없는 예전 모델값이면 기본값으로
     if (!MODELS.some((m) => m.id === loaded.model)) loaded.model = DEFAULT_SETTINGS.model
     // 내 언어를 직접 고른 적이 없으면 기기 언어를 따른다 (기기 언어를 바꾸면 앱도 바뀜)

@@ -57,7 +57,7 @@ export const es: Messages = {
   'plans.perChat': '{count} por conversación',
   'plans.rowVoice': 'Escuchar',
   'plans.deviceVoice': 'Voz del dispositivo',
-  'plans.deviceVoicePlus': 'Voz del dispositivo (voces HD próximamente)',
+  'plans.hdVoice': 'Voz HD',
   'plans.fairUse':
     '* Ilimitado con un uso normal. Hay un tope para evitar la automatización y las cuentas compartidas.',
   'plans.productName': 'Say It In Pro',
@@ -203,6 +203,8 @@ export const es: Messages = {
   'settings.deviceVoiceHint':
     'Usa las voces instaladas en tu móvil. Los acentos regionales se leen con la pronunciación estándar.',
   'settings.openaiVoiceHint': 'Las voces de OpenAI dejarán de funcionar el 6 de enero de 2027.',
+  'settings.hdVoiceHint': 'Como estás suscrito, se lee con voz HD.',
+  'settings.freeVoiceHint': 'Usa las voces instaladas en tu dispositivo. Suscríbete para escuchar con voz HD.',
   'tts.device': 'Del dispositivo (gratis)',
   'tts.openai': 'OpenAI (HD, de pago)',
   'settings.voiceTimbre': 'Voz',
@@ -221,7 +223,6 @@ export const es: Messages = {
   'preview.loading': '⏳ Preparando…',
   'preview.playing': '🔊 Reproduciendo…',
   'preview.error': '⚠️ Reintentar',
-  'settings.autoSpeak': 'Leer en voz alta las respuestas de la IA',
   'settings.autoFeedback': 'Corregir cada respuesta mía automáticamente',
   'settings.retention':
     'Para mejorar el servicio, guardamos las conversaciones en nuestros servidores durante un mes. El audio solo queda en este dispositivo.',

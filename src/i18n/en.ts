@@ -55,7 +55,7 @@ export const en: Messages = {
   'plans.perChat': '{count} per chat',
   'plans.rowVoice': 'Listen',
   'plans.deviceVoice': 'Device voice',
-  'plans.deviceVoicePlus': 'Device voice (HD voices coming)',
+  'plans.hdVoice': 'HD voice',
   'plans.fairUse': '* Unlimited for normal use. Fair-use caps apply to prevent automation and account sharing.',
   'plans.productName': 'Say It In Pro',
   'plans.price': '₩4,900/month (coming soon)',
@@ -198,6 +198,8 @@ export const en: Messages = {
   'settings.deviceVoiceHint':
     'Uses the voices installed on your phone. Regional accents are read in the standard accent.',
   'settings.openaiVoiceHint': 'OpenAI voices will be retired on January 6, 2027.',
+  'settings.hdVoiceHint': "You're subscribed, so replies are read in an HD voice.",
+  'settings.freeVoiceHint': 'Uses the voices installed on your device. Subscribe to listen in an HD voice.',
   'tts.device': 'Built-in (free)',
   'tts.openai': 'OpenAI (HD, paid)',
   'settings.voiceTimbre': 'Voice',
@@ -216,7 +218,6 @@ export const en: Messages = {
   'preview.loading': '⏳ Preparing…',
   'preview.playing': '🔊 Playing…',
   'preview.error': '⚠️ Try again',
-  'settings.autoSpeak': 'Read AI replies aloud',
   'settings.autoFeedback': 'Get feedback on every reply',
   'settings.retention':
     'To improve the service, chats are kept on our servers for one month. Audio stays on this device.',
