@@ -1,25 +1,120 @@
 import { useState } from 'react'
+import { BriefingScreen } from './components/BriefingScreen'
 import { ChatScreen } from './components/ChatScreen'
+import { HomeScreen } from './components/HomeScreen'
+import { NewSessionScreen } from './components/NewSessionScreen'
+import { NotebookScreen } from './components/NotebookScreen'
 import { SettingsPanel } from './components/SettingsPanel'
+import { useKeyStatus } from './lib/apiKey'
+import { newSessionId, type SavedSession } from './lib/history'
+import type { Session } from './lib/session'
 import { loadSettings, saveSettings, type Settings } from './lib/settings'
+
+type Screen = 'home' | 'notebook' | 'settings' | 'new' | 'briefing' | 'chat'
 
 export default function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings)
-  const [editing, setEditing] = useState(!settings.apiKey)
+  const [session, setSession] = useState<Session | null>(null)
+  const [screen, setScreen] = useState<Screen>('home')
+  // 노트·설정을 닫으면 돌아갈 곳 (홈 또는 채팅)
+  const [returnTo, setReturnTo] = useState<'home' | 'chat'>('home')
+  // 지금 채팅의 기록 id와, 기록에서 열었을 때의 저장본
+  const [sessionId, setSessionId] = useState(newSessionId)
+  const [saved, setSaved] = useState<SavedSession | undefined>()
+  const keyStatus = useKeyStatus(settings.apiKey)
 
-  if (editing) {
+  const updateSettings = (next: Settings) => {
+    saveSettings(next)
+    setSettings(next)
+  }
+  const goHome = () => setScreen('home')
+  const open = (target: 'notebook' | 'settings', from: 'home' | 'chat') => {
+    setReturnTo(from)
+    setScreen(target)
+  }
+  const toChat = returnTo === 'chat' && !!session
+  const back = () => setScreen(toChat ? 'chat' : 'home')
+  const backLabel = toChat ? '대화' : '홈'
+  const resume = (s: SavedSession) => {
+    setSession(s.session)
+    setSessionId(s.id)
+    setSaved(s)
+    setScreen('chat')
+  }
+
+  if (screen === 'new') {
     return (
-      <SettingsPanel
+      <NewSessionScreen
         settings={settings}
-        onCancel={settings.apiKey ? () => setEditing(false) : undefined}
-        onSave={(next) => {
-          saveSettings(next)
-          setSettings(next)
-          setEditing(false)
+        initial={session?.situation}
+        onBack={() => goHome()}
+        onNext={(situation) => {
+          // 톤·어휘는 브리핑에서 AI가 장면과 함께 고른다
+          setSession({ situation, tone: 'friendly', vocabLevel: 'everyday' })
+          setScreen('briefing')
         }}
       />
     )
   }
 
-  return <ChatScreen settings={settings} onOpenSettings={() => setEditing(true)} />
+  if (screen === 'briefing' && session) {
+    return (
+      <BriefingScreen
+        settings={settings}
+        session={session}
+        onBack={() => setScreen('new')}
+        onStart={(next) => {
+          setSession(next)
+          setSessionId(newSessionId())
+          setSaved(undefined)
+          setScreen('chat')
+        }}
+      />
+    )
+  }
+
+  if (screen === 'chat' && session) {
+    return (
+      <ChatScreen
+        // 다른 기록을 열거나 새 대화를 시작하면 채팅 상태를 새로
+        key={sessionId}
+        settings={settings}
+        session={session}
+        sessionId={sessionId}
+        saved={saved}
+        onHome={() => goHome()}
+        onOpenSettings={() => open('settings', 'chat')}
+        onOpenNotebook={() => open('notebook', 'chat')}
+        onSettingsChange={updateSettings}
+      />
+    )
+  }
+
+  if (screen === 'notebook') return <NotebookScreen settings={settings} onBack={back} backLabel={backLabel} />
+  if (screen === 'settings') {
+    return (
+      <SettingsPanel
+        settings={settings}
+        onCancel={back}
+        backLabel={backLabel}
+        onSave={(next) => {
+          updateSettings(next)
+          back()
+        }}
+      />
+    )
+  }
+
+  return (
+    <HomeScreen
+      keyStatus={keyStatus}
+      onNewSession={() => {
+        setSession(null)
+        setScreen('new')
+      }}
+      onResume={resume}
+      onOpenNotebook={() => open('notebook', 'home')}
+      onOpenSettings={() => open('settings', 'home')}
+    />
+  )
 }

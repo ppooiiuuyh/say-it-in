@@ -1,0 +1,35 @@
+import type { MouseEvent } from 'react'
+import { isSaved, NOTE_KINDS, toggleNote, useNotebook, type NoteEntry } from '../lib/notebook'
+
+type Props = Omit<NoteEntry, 'id' | 'createdAt'> & { compact?: boolean }
+
+/** 용어집·표현집 담기 버튼. 다시 누르면 빼기 */
+export function NoteButton({ compact = false, ...entry }: Props) {
+  const list = useNotebook()
+  const saved = isSaved(list, entry)
+  const kind = NOTE_KINDS.find((k) => k.id === entry.kind)!
+
+  const onClick = (e: MouseEvent) => {
+    e.stopPropagation()
+    toggleNote(entry)
+  }
+
+  const title = saved ? `${kind.label}에서 빼기` : `${kind.label}에 담기`
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      aria-pressed={saved}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full text-xs font-medium transition ${
+        compact ? 'h-6 px-1.5' : 'px-2.5 py-1'
+      } ${
+        saved
+          ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+      }`}
+    >
+      {saved ? '✓' : '+'} {compact ? kind.icon : `${kind.icon} ${kind.label}`}
+    </button>
+  )
+}

@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets & signing
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore

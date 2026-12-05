@@ -1,67 +1,178 @@
 import { useState } from 'react'
-import type { Settings } from '../lib/settings'
+import { useKeyStatus } from '../lib/apiKey'
+import { LEVELS, MODELS, type Settings } from '../lib/settings'
+import { accentsFor, languageOptions, previewLine, resolveAccent } from '../lib/languages'
+import { speak, speechStyle, VOICES } from '../lib/speech'
+import { Button, Field, Select, TextInput } from './ui'
 
 type Props = {
   settings: Settings
   onSave: (settings: Settings) => void
+  /** 저장하지 않고 돌아가기 */
   onCancel?: () => void
+  /** 돌아갈 곳 이름 (홈·대화) */
+  backLabel?: string
 }
 
-export function SettingsPanel({ settings, onSave, onCancel }: Props) {
+export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }: Props) {
   const [draft, setDraft] = useState(settings)
+  const set = (patch: Partial<Settings>) => setDraft({ ...draft, ...patch })
+  const sameLanguage = draft.nativeLanguage === draft.targetLanguage
+  // 입력이 멈추면 키가 통하는지 확인 (모델 목록 조회, 과금 없음)
+  const keyStatus = useKeyStatus(draft.apiKey, 600)
+  const keyProblem = keyStatus === 'missing' || keyStatus === 'invalid'
+  const [previewing, setPreviewing] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle')
+
+  // 지금 고른 목소리·억양·속도로 미리듣기 (같은 조합은 캐시에서 바로 재생)
+  const preview = async () => {
+    setPreviewing('loading')
+    try {
+      await speak(draft, previewLine(draft.targetLanguage), speechStyle(draft), {
+        onStart: () => setPreviewing('playing'),
+      })
+      setPreviewing('idle')
+    } catch {
+      setPreviewing('error')
+    }
+  }
 
   return (
-    <div className="mx-auto flex h-full max-w-md flex-col justify-center gap-6 p-6">
+    <div className="mx-auto flex min-h-full max-w-md flex-col gap-5 p-6">
+      {onCancel && (
+        <button onClick={onCancel} className="-ml-1 self-start text-sm font-medium text-slate-500 hover:text-slate-900">
+          ‹ {backLabel}
+        </button>
+      )}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Say It In</h1>
+        <h1 className="text-3xl font-bold tracking-tight">설정</h1>
         <p className="mt-2 text-sm text-slate-500">
           OpenAI API 키는 이 기기에만 저장되고, OpenAI 외의 어떤 서버로도 보내지 않습니다.
         </p>
       </div>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        OpenAI API 키
+      <div
+        className={`-mx-3 rounded-2xl px-3 py-3 transition ${keyProblem ? 'bg-amber-50 ring-2 ring-amber-400' : ''}`}
+      >
+        <Field
+          label="OpenAI API 키"
+          hint={
+            <span
+              className={
+                keyProblem ? 'font-medium text-amber-700' : keyStatus === 'valid' ? 'text-emerald-600' : undefined
+              }
+            >
+              {
+                {
+                  missing: '키를 넣어야 대화를 시작할 수 있어요.',
+                  checking: '키 확인 중…',
+                  valid: '✓ 사용할 수 있는 키예요.',
+                  invalid: '⚠ OpenAI가 이 키를 거절했어요. 키를 다시 확인해 주세요.',
+                  unknown: '지금은 키를 확인할 수 없어요 (네트워크 확인).',
+                }[keyStatus]
+              }
+            </span>
+          }
+        >
+          <TextInput
+            type="password"
+            autoComplete="off"
+            placeholder="sk-..."
+            autoFocus={keyProblem}
+            value={draft.apiKey}
+            onChange={(e) => set({ apiKey: e.target.value.trim() })}
+          />
+        </Field>
+      </div>
+
+      <Field label="모델">
+        <Select value={draft.model} options={MODELS} onChange={(model) => set({ model })} />
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="내 언어" hint="번역·설명·피드백 언어">
+          <Select
+            value={draft.nativeLanguage}
+            options={languageOptions(draft.nativeLanguage)}
+            onChange={(nativeLanguage) => set({ nativeLanguage })}
+          />
+        </Field>
+        <Field label="연습할 언어" hint={sameLanguage ? '내 언어와 다른 언어를 골라 주세요' : undefined}>
+          <Select
+            value={draft.targetLanguage}
+            options={languageOptions(draft.targetLanguage)}
+            // 언어가 바뀌면 억양도 그 언어의 기본값으로
+            onChange={(targetLanguage) =>
+              set({ targetLanguage, accent: resolveAccent(targetLanguage, draft.accent).id })
+            }
+          />
+        </Field>
+      </div>
+
+      <Field label="내 실력" hint="세션의 톤·어휘 수준을 추천할 때 씁니다">
+        <Select value={draft.level} options={LEVELS} onChange={(level) => set({ level })} />
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="목소리">
+          <Select value={draft.voice} options={VOICES} onChange={(voice) => set({ voice })} />
+        </Field>
+        <Field label="억양 (국적)">
+          <Select
+            value={resolveAccent(draft.targetLanguage, draft.accent).id}
+            options={accentsFor(draft.targetLanguage)}
+            onChange={(accent) => set({ accent })}
+          />
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 items-end gap-3">
+        <Field label={`말하기 속도 ${draft.speechSpeed.toFixed(2)}x`}>
+          <input
+            type="range"
+            min={0.5}
+            max={1.5}
+            step={0.05}
+            value={draft.speechSpeed}
+            onChange={(e) => set({ speechSpeed: Number(e.target.value) })}
+            className="h-12 accent-brand-600"
+          />
+        </Field>
+        <button
+          onClick={preview}
+          disabled={!draft.apiKey || previewing === 'loading' || previewing === 'playing'}
+          className="h-12 rounded-xl border border-brand-100 bg-brand-50 text-sm font-semibold text-brand-700 transition hover:border-brand-500 disabled:opacity-50"
+        >
+          {{ idle: '🔊 미리듣기', loading: '⏳ 만드는 중…', playing: '🔊 재생 중…', error: '⚠️ 다시 시도' }[previewing]}
+        </button>
+      </div>
+
+      <label className="flex items-center gap-2 text-sm font-medium">
         <input
-          type="password"
-          autoComplete="off"
-          placeholder="sk-..."
-          value={draft.apiKey}
-          onChange={(e) => setDraft({ ...draft, apiKey: e.target.value.trim() })}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
+          type="checkbox"
+          checked={draft.autoSpeak}
+          onChange={(e) => set({ autoSpeak: e.target.checked })}
+          className="h-4 w-4 accent-brand-600"
         />
+        AI 답장 자동으로 읽어 주기
       </label>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        연습할 언어
+      <label className="-mt-2 flex items-center gap-2 text-sm font-medium">
         <input
-          value={draft.targetLanguage}
-          onChange={(e) => setDraft({ ...draft, targetLanguage: e.target.value })}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
+          type="checkbox"
+          checked={draft.autoFeedback}
+          onChange={(e) => set({ autoFeedback: e.target.checked })}
+          className="h-4 w-4 accent-brand-600"
         />
-      </label>
-
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        모델
-        <input
-          value={draft.model}
-          onChange={(e) => setDraft({ ...draft, model: e.target.value.trim() })}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
-        />
+        내 답에 자동으로 피드백 받기
       </label>
 
       <div className="flex gap-2">
-        {onCancel && (
-          <button onClick={onCancel} className="flex-1 rounded-xl bg-slate-200 py-3 font-semibold">
-            취소
-          </button>
-        )}
-        <button
-          disabled={!draft.apiKey}
+        <Button
+          disabled={!draft.nativeLanguage.trim() || !draft.targetLanguage.trim() || sameLanguage}
           onClick={() => onSave(draft)}
-          className="flex-1 rounded-xl bg-brand-600 py-3 font-semibold text-white transition hover:bg-brand-700 disabled:opacity-40"
         >
-          시작하기
-        </button>
+          저장
+        </Button>
       </div>
     </div>
   )

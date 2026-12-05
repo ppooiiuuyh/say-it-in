@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Say It In</string>
+    <string name="title_activity_main">Say It In</string>
+    <string name="package_name">com.sayitin.app</string>
+    <string name="custom_url_scheme">com.sayitin.app</string>
+</resources>
