@@ -166,11 +166,9 @@ export const de: Messages = {
   'sketch.draftPrefix': '[Entwurf: {draft}] {question}',
   'sketch.placeholder': 'Schreib, was du sagen willst – auf {target} oder {native}',
   'sketch.clear': 'Entwurf löschen',
-  'sketch.intro':
-    'Schreib auf {native} oder {target}, ganz wie du magst. Frag den Coach in jeder Sprache und übernimm den verbesserten Satz direkt in deinen Entwurf.',
   'sketch.applyRevised': 'In Entwurf übernehmen',
   'sketch.coachThinking': 'Der Coach schaut drüber…',
-  'sketch.askPlaceholder': 'Frag den Coach',
+  'sketch.askPlaceholder': 'Frag den Coach – in jeder Sprache',
   'sketch.ask': 'Fragen',
   'sketch.sendThis': 'So senden',
 

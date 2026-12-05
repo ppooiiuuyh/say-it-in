@@ -162,11 +162,9 @@ export const vi: Messages = {
   'sketch.draftPrefix': '[Nháp: {draft}] {question}',
   'sketch.placeholder': 'Viết điều bạn muốn nói bằng {target} hoặc {native}',
   'sketch.clear': 'Xoá bản nháp',
-  'sketch.intro':
-    'Viết bằng {native} hay {target} đều được. Cứ hỏi huấn luyện viên bằng bất kỳ ngôn ngữ nào, câu đã sửa có thể đưa thẳng vào bản nháp.',
   'sketch.applyRevised': 'Đưa vào bản nháp',
   'sketch.coachThinking': 'Huấn luyện viên đang xem…',
-  'sketch.askPlaceholder': 'Hỏi huấn luyện viên',
+  'sketch.askPlaceholder': 'Hỏi huấn luyện viên, bằng ngôn ngữ nào cũng được',
   'sketch.ask': 'Hỏi',
   'sketch.sendThis': 'Gửi câu này',
 

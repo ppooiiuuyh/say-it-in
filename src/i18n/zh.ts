@@ -160,10 +160,9 @@ export const zh: Messages = {
   'sketch.draftPrefix': '[草稿：{draft}] {question}',
   'sketch.placeholder': '用{target}或{native}写下想说的话',
   'sketch.clear': '清空草稿',
-  'sketch.intro': '用{native}或{target}写都可以。用任何语言提问，改好的句子可以直接放进草稿。',
   'sketch.applyRevised': '放进草稿',
   'sketch.coachThinking': '教练正在看…',
-  'sketch.askPlaceholder': '问问教练',
+  'sketch.askPlaceholder': '向教练提问，用什么语言都行',
   'sketch.ask': '提问',
   'sketch.sendThis': '就发这句',
 

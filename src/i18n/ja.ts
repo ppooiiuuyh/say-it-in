@@ -162,11 +162,9 @@ export const ja: Messages = {
   'sketch.draftPrefix': '[下書き：{draft}] {question}',
   'sketch.placeholder': '言いたいことを{target}か{native}で書いてみましょう',
   'sketch.clear': '下書きを消す',
-  'sketch.intro':
-    '{native}でも{target}でも大丈夫です。気になることを何語でも聞いてみてください。直した文はそのまま下書きに反映できます。',
   'sketch.applyRevised': '下書きに反映',
   'sketch.coachThinking': 'コーチが確認中…',
-  'sketch.askPlaceholder': 'コーチに質問する',
+  'sketch.askPlaceholder': 'コーチに質問（何語でもOK）',
   'sketch.ask': '質問',
   'sketch.sendThis': 'これで送る',
 

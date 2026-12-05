@@ -167,11 +167,9 @@ export const fr: Messages = {
   'sketch.draftPrefix': '[Brouillon : {draft}] {question}',
   'sketch.placeholder': 'Écrivez ce que vous voulez dire, en {target} ou en {native}',
   'sketch.clear': 'Effacer le brouillon',
-  'sketch.intro':
-    'Écrivez en {native} ou en {target}, comme vous préférez. Posez vos questions au coach dans n’importe quelle langue et reprenez la phrase améliorée directement dans votre brouillon.',
   'sketch.applyRevised': 'Reprendre dans le brouillon',
   'sketch.coachThinking': 'Le coach regarde…',
-  'sketch.askPlaceholder': 'Demander au coach',
+  'sketch.askPlaceholder': 'Demandez au coach, dans n’importe quelle langue',
   'sketch.ask': 'Demander',
   'sketch.sendThis': 'Envoyer tel quel',
 

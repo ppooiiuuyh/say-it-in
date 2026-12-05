@@ -122,122 +122,84 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
     }
   }
 
+  // 상대의 마지막 말: 패널이 대화를 가려도 무엇에 답하는지 보이게 맨 위에 둔다
+  const partnerLine = [...history].reverse().find((m) => m.role === 'assistant')
+
   return (
     <div className="absolute inset-0 z-10 flex flex-col justify-end bg-slate-900/30" onClick={() => onClose(draft)}>
-      <div className="flex max-h-[85%] flex-col rounded-t-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <h2 className="font-bold">{t('sketch.title')}</h2>
-          <button onClick={() => onClose(draft)} className="text-sm text-slate-500 hover:text-slate-900">
-            {t('common.close')}
+      <div className="flex max-h-[92%] flex-col rounded-t-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-2 border-b border-slate-100 px-4 pt-3 pb-2.5">
+          {partnerLine ? (
+            <div className="min-w-0 flex-1 rounded-2xl rounded-bl-md bg-slate-100 px-3 py-2">
+              <div className="flex items-start gap-1">
+                <p className="line-clamp-3 flex-1 text-sm">{partnerLine.content}</p>
+                <span className="-my-1 -mr-1.5 shrink-0">
+                  <SpeakButton settings={settings} session={session} text={partnerLine.content} />
+                </span>
+              </div>
+              {partnerLine.translation && (
+                <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{partnerLine.translation}</p>
+              )}
+            </div>
+          ) : (
+            <h2 className="flex-1 font-bold">{t('sketch.title')}</h2>
+          )}
+          <button
+            onClick={() => onClose(draft)}
+            aria-label={t('common.close')}
+            title={t('common.close')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          >
+            ✕
           </button>
         </div>
 
-        <div className="relative px-5">
-          <textarea
-            ref={draftRef}
-            rows={2}
-            value={draft}
-            placeholder={t('sketch.placeholder', { target, native })}
-            onChange={(e) => setDraft(e.target.value)}
-            // 입력칸을 눌러 열었으니 바로 쓸 수 있게. Enter는 보내기, Shift+Enter는 줄바꿈
-            autoFocus
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                if (draft.trim() && !sending && !listening) onSend(draft)
-              }
-            }}
-            className="w-full resize-none rounded-xl border border-brand-100 bg-brand-50 py-3 pr-11 pl-4 outline-none focus:border-brand-500"
-          />
-          {draft && (
-            <div className="absolute top-1.5 right-6 flex flex-col items-center">
-              {draft.trim() && !draftIsNative && (
-                <SpeakButton settings={settings} session={session} text={draft.trim()} />
-              )}
-              <button
-                onClick={() => {
-                  setDraft('')
-                  draftRef.current?.focus()
-                }}
-                title={t('sketch.clear')}
-                aria-label={t('sketch.clear')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-sm text-slate-400 transition hover:bg-black/5 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-          {listenSupported && (
-            <div className="mt-1.5 flex items-center gap-2">
-              <button
-                onClick={toggleMic}
-                disabled={busy}
-                aria-label={listening ? t('sketch.micStop') : t('sketch.micStart')}
-                className={
-                  listening
-                    ? 'inline-flex items-center gap-1.5 rounded-full bg-red-500 px-3 py-1.5 text-xs font-semibold text-white'
-                    : 'inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-40'
-                }
-              >
-                <MicIcon className={listening ? 'animate-pulse' : ''} />
-                {listening ? t('sketch.micStop') : t('sketch.micStart')}
-              </button>
-              <button
-                onClick={switchMicLang}
-                disabled={listening}
-                title={t('sketch.micSwitch')}
-                className="rounded-full px-2 py-1 text-xs text-slate-500 ring-1 ring-slate-200 hover:ring-brand-500 disabled:opacity-40"
-              >
-                {micLang === 'target' ? target : native} ⇄
-              </button>
-              {micError && <span className="min-w-0 flex-1 text-xs text-red-600">{micError}</span>}
-            </div>
-          )}
-        </div>
-
-        <div className="flex-1 space-y-2.5 overflow-y-auto px-5 py-3">
-          {thread.length === 0 && <p className="text-sm text-slate-500">{t('sketch.intro', { target, native })}</p>}
-          {thread.map((m, i) => (
-            <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex flex-col items-start'}>
-              <div
-                className={
-                  m.role === 'user'
-                    ? 'max-w-[85%] rounded-2xl rounded-br-md bg-slate-800 px-3.5 py-2 text-sm text-white'
-                    : 'max-w-[85%] rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2 text-sm'
-                }
-              >
-                {m.content}
-              </div>
-              {m.revised && (
+        {/* 코치와 나눈 말: 높이를 정해 두고 그 안에서 스크롤한다 */}
+        {(thread.length > 0 || busy || error) && (
+          <div className="max-h-[30dvh] min-h-0 shrink space-y-2 overflow-y-auto px-4 py-2.5">
+            {thread.map((m, i) => (
+              <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex flex-col items-start'}>
                 <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setDraft(m.revised!)}
-                  className="mt-1.5 flex max-w-[85%] cursor-pointer flex-wrap items-center gap-x-1 gap-y-2 rounded-xl border border-brand-100 bg-white px-3.5 py-2 text-left text-sm transition hover:border-brand-500"
+                  className={
+                    m.role === 'user'
+                      ? 'max-w-[85%] rounded-2xl rounded-br-md bg-slate-800 px-3 py-1.5 text-sm text-white'
+                      : 'max-w-[85%] rounded-2xl rounded-bl-md bg-brand-50 px-3 py-1.5 text-sm'
+                  }
                 >
-                  <div className="flex-1">
-                    <div className="font-medium">{m.revised}</div>
-                    <div className="text-xs text-brand-600">{t('sketch.applyRevised')}</div>
-                  </div>
-                  <SpeakButton settings={settings} session={session} text={m.revised!} />
-                  <Explain text={m.revised!} />
+                  {m.content}
                 </div>
-              )}
-            </div>
-          ))}
-          {busy && <div className="text-sm text-slate-400">{t('sketch.coachThinking')}</div>}
-          {error && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>}
-          <div ref={bottomRef} />
-        </div>
+                {m.revised && (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setDraft(m.revised!)}
+                    className="mt-1 flex max-w-[85%] cursor-pointer flex-wrap items-center gap-x-1 gap-y-2 rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-left text-sm transition hover:border-brand-500"
+                  >
+                    <div className="flex-1">
+                      <div className="font-medium">{m.revised}</div>
+                      <div className="text-xs text-brand-600">{t('sketch.applyRevised')}</div>
+                    </div>
+                    <SpeakButton settings={settings} session={session} text={m.revised!} />
+                    <Explain text={m.revised!} />
+                  </div>
+                )}
+              </div>
+            ))}
+            {busy && <div className="text-sm text-slate-400">{t('sketch.coachThinking')}</div>}
+            {error && <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>}
+            <div ref={bottomRef} />
+          </div>
+        )}
 
-        <div className="space-y-2 border-t border-slate-100 px-4 py-3">
-          <div className="flex flex-wrap gap-1.5">
+        <div className="space-y-2 border-t border-slate-100 px-4 pt-2.5 pb-3">
+          {/* 자주 하는 질문: 한 줄, 옆으로 밀어서 더 보기 */}
+          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
             {quickQuestions.map((q) => (
               <button
                 key={q}
                 disabled={busy}
                 onClick={() => ask(q)}
-                className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 hover:border-brand-500 disabled:opacity-40"
+                className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs whitespace-nowrap text-slate-600 hover:border-brand-500 disabled:opacity-40"
               >
                 {q}
               </button>
@@ -254,23 +216,93 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
                   ask(question)
                 }
               }}
-              className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-brand-500"
+              className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
             <button
               onClick={() => ask(question)}
               disabled={busy || !question.trim()}
-              className="rounded-xl bg-slate-800 px-4 text-sm font-semibold text-white disabled:opacity-40"
+              className="shrink-0 rounded-xl bg-slate-800 px-3.5 text-sm font-semibold text-white disabled:opacity-40"
             >
               {t('sketch.ask')}
             </button>
           </div>
-          <button
-            onClick={() => onSend(draft)}
-            disabled={!draft.trim() || sending || listening}
-            className="w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
-          >
-            {t('sketch.sendThis')}
-          </button>
+
+          {/* 초안: 키보드 바로 위 */}
+          <div className="relative">
+            <textarea
+              ref={draftRef}
+              rows={2}
+              value={draft}
+              placeholder={t('sketch.placeholder', { target, native })}
+              onChange={(e) => setDraft(e.target.value)}
+              // 입력칸을 눌러 열었으니 바로 쓸 수 있게. Enter는 보내기, Shift+Enter는 줄바꿈
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  if (draft.trim() && !sending && !listening) onSend(draft)
+                }
+              }}
+              className="block w-full resize-none rounded-xl border border-brand-100 bg-brand-50 py-2.5 pr-10 pl-3.5 outline-none focus:border-brand-500"
+            />
+            {draft && (
+              <div className="absolute top-1 right-1 flex flex-col items-center">
+                {draft.trim() && !draftIsNative && (
+                  <SpeakButton settings={settings} session={session} text={draft.trim()} />
+                )}
+                <button
+                  onClick={() => {
+                    setDraft('')
+                    draftRef.current?.focus()
+                  }}
+                  title={t('sketch.clear')}
+                  aria-label={t('sketch.clear')}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-sm text-slate-400 transition hover:bg-black/5 hover:text-slate-700"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 말로 입력 + 보내기를 한 줄에 */}
+          <div className="flex items-center gap-2">
+            {listenSupported && (
+              <>
+                <button
+                  onClick={toggleMic}
+                  disabled={busy}
+                  aria-label={listening ? t('sketch.micStop') : t('sketch.micStart')}
+                  title={listening ? t('sketch.micStop') : t('sketch.micStart')}
+                  className={
+                    listening
+                      ? 'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-red-500 px-3 text-sm font-semibold text-white'
+                      : 'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-slate-100 px-3 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-40'
+                  }
+                >
+                  <MicIcon className={listening ? 'animate-pulse' : ''} />
+                  {listening && t('sketch.micStop')}
+                </button>
+                <button
+                  onClick={switchMicLang}
+                  disabled={listening}
+                  title={t('sketch.micSwitch')}
+                  aria-label={t('sketch.micSwitch')}
+                  className="h-10 shrink-0 rounded-xl px-2 text-xs text-slate-500 ring-1 ring-slate-200 hover:ring-brand-500 disabled:opacity-40"
+                >
+                  {micLang === 'target' ? target : native} ⇄
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => onSend(draft)}
+              disabled={!draft.trim() || sending || listening}
+              className="h-10 min-w-0 flex-1 rounded-xl bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
+            >
+              {t('sketch.sendThis')}
+            </button>
+          </div>
+          {micError && <p className="text-xs text-red-600">{micError}</p>}
         </div>
       </div>
     </div>

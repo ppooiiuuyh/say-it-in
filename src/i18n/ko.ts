@@ -173,11 +173,9 @@ export const ko = {
   'sketch.draftPrefix': '[초안: {draft}] {question}',
   'sketch.placeholder': '{target}나 {native}로 하고 싶은 말을 적어 보세요',
   'sketch.clear': '초안 지우기',
-  'sketch.intro':
-    '{native}로 써도, {target}로 써도 괜찮아요. 궁금한 걸 아무 언어로나 물어보면 다듬은 문장을 바로 초안에 반영할 수 있어요.',
   'sketch.applyRevised': '초안에 반영',
   'sketch.coachThinking': '코치가 보는 중…',
-  'sketch.askPlaceholder': '코치에게 물어보기',
+  'sketch.askPlaceholder': '코치에게 물어보기 · 아무 언어로나',
   'sketch.ask': '묻기',
   'sketch.sendThis': '이걸로 보내기',
 

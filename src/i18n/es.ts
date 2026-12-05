@@ -168,11 +168,9 @@ export const es: Messages = {
   'sketch.draftPrefix': '[Borrador: {draft}] {question}',
   'sketch.placeholder': 'Escribe lo que quieres decir, en {target} o en {native}',
   'sketch.clear': 'Borrar borrador',
-  'sketch.intro':
-    'Puedes escribir en {native} o en {target}. Pregúntale al coach lo que quieras, en cualquier idioma, y pasa la frase mejorada directamente a tu borrador.',
   'sketch.applyRevised': 'Usar en el borrador',
   'sketch.coachThinking': 'El coach lo está mirando…',
-  'sketch.askPlaceholder': 'Pregúntale al coach',
+  'sketch.askPlaceholder': 'Pregúntale al coach, en cualquier idioma',
   'sketch.ask': 'Preguntar',
   'sketch.sendThis': 'Enviar así',
 
