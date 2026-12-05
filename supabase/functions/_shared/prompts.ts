@@ -91,7 +91,9 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
         `Answer the learner's latest question in ${p.nativeLanguage}, briefly and concretely (2-4 sentences). ` +
         `revised: the full improved draft in ${p.targetLanguage}. If the draft is not entirely in ${p.targetLanguage}, ` +
         `always provide revised as a natural ${p.targetLanguage} version of what the learner means. ` +
-        `If the draft is already good ${p.targetLanguage} and no change helps, use an empty string. ` +
+        `If the learner asks you to polish or refine it, always give revised: keep their meaning, make it sound ` +
+        `natural for this situation and tone at their level, and say in reply what you changed and why. ` +
+        `Otherwise, if the draft is already good ${p.targetLanguage} and no change helps, use an empty string. ` +
         `Format: {"reply":"...","revised":"..."}`
       input =
         `Conversation so far:\n${transcript(req.history)}\n\nCurrent draft: ${req.draft || '(empty)'}\n\n` +

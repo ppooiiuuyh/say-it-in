@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { looksNative } from '../lib/language'
+import { resolveAccent } from '../lib/languages'
+import { ListenError, listenSupported, startListening } from '../lib/listen'
 import { sketchCoach, type ChatMessage, type SideMessage } from '../lib/openai'
 import type { Session } from '../lib/session'
 import type { Settings } from '../lib/settings'
@@ -39,11 +41,60 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
   const toTarget = t('sketch.toTarget', { lang: target })
   const quickQuestions = draftIsNative
     ? [toTarget, t('sketch.qPoliteForSituation'), t('sketch.qEasier')]
-    : [t('sketch.qNatural'), t('sketch.qMorePolite'), t('sketch.qShorter'), t('sketch.qAlternatives')]
+    : [
+        t('sketch.qPolish'),
+        t('sketch.qNatural'),
+        t('sketch.qMorePolite'),
+        t('sketch.qShorter'),
+        t('sketch.qAlternatives'),
+      ]
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [thread])
+
+  // ── 말로 입력 ──
+  // 연습 언어로 말해 보거나, 막히면 내 언어로 말한다. 고른 언어는 기기에 기억한다
+  const [micLang, setMicLang] = useState<'target' | 'native'>(() =>
+    localStorage.getItem(MIC_LANG_KEY) === 'native' ? 'native' : 'target',
+  )
+  const [listening, setListening] = useState(false)
+  const [micError, setMicError] = useState('')
+  const stopRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopRef.current?.(), [])
+
+  const switchMicLang = () => {
+    const next = micLang === 'target' ? 'native' : 'target'
+    setMicLang(next)
+    localStorage.setItem(MIC_LANG_KEY, next)
+  }
+
+  async function toggleMic() {
+    if (listening) {
+      stopRef.current?.()
+      return
+    }
+    setMicError('')
+    // 지금 초안 뒤에 이어 붙인다. 중간 결과가 올 때마다 바꿔 끼운다
+    const base = draft.trim() ? draft.trimEnd() + ' ' : ''
+    const language = micLang === 'target' ? settings.targetLanguage : settings.nativeLanguage
+    const lang = resolveAccent(language, micLang === 'target' ? (settings.accent ?? '') : '').locale
+    try {
+      setListening(true)
+      stopRef.current = await startListening(lang ?? '', {
+        onText: (text) => setDraft(base + text),
+        onEnd: () => {
+          stopRef.current = null
+          setListening(false)
+        },
+        onError: (e) => setMicError(t(e.code === 'denied' ? 'sketch.micDenied' : 'sketch.micFailed')),
+      })
+    } catch (e) {
+      setListening(false)
+      const code = e instanceof ListenError ? e.code : 'failed'
+      setMicError(t(code === 'denied' ? 'sketch.micDenied' : 'sketch.micFailed'))
+    }
+  }
 
   async function ask(text: string) {
     const q = text.trim()
@@ -102,6 +153,32 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
               >
                 ✕
               </button>
+            </div>
+          )}
+          {listenSupported && (
+            <div className="mt-1.5 flex items-center gap-2">
+              <button
+                onClick={toggleMic}
+                disabled={busy}
+                aria-label={listening ? t('sketch.micStop') : t('sketch.micStart')}
+                className={
+                  listening
+                    ? 'inline-flex items-center gap-1.5 rounded-full bg-red-500 px-3 py-1.5 text-xs font-semibold text-white'
+                    : 'inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-40'
+                }
+              >
+                <MicIcon className={listening ? 'animate-pulse' : ''} />
+                {listening ? t('sketch.micStop') : t('sketch.micStart')}
+              </button>
+              <button
+                onClick={switchMicLang}
+                disabled={listening}
+                title={t('sketch.micSwitch')}
+                className="rounded-full px-2 py-1 text-xs text-slate-500 ring-1 ring-slate-200 hover:ring-brand-500 disabled:opacity-40"
+              >
+                {micLang === 'target' ? target : native} ⇄
+              </button>
+              {micError && <span className="min-w-0 flex-1 text-xs text-red-600">{micError}</span>}
             </div>
           )}
         </div>
@@ -203,5 +280,24 @@ export function SketchPanel({ settings, session, history, initialDraft, onApply,
         </div>
       </div>
     </div>
+  )
+}
+
+const MIC_LANG_KEY = 'say-it-in:sketch-mic-lang'
+
+function MicIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      className={className}
+    >
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
+    </svg>
   )
 }
