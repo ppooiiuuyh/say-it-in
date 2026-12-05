@@ -3,6 +3,7 @@
 import { App as CapApp } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { Capacitor } from '@capacitor/core'
+import { Device } from '@capacitor/device'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import type { AiRequest } from '../../supabase/functions/_shared/prompts.ts'
@@ -79,11 +80,35 @@ export async function deleteMyData() {
   if (error) throw error
 }
 
+// ── 기기 식별값 (게스트 무료 한도용) ──
+// 게스트(익명 계정)는 앱을 지우고 다시 깔면 새 계정이 생기므로, 하루 무료 횟수를 계정 대신 기기 기준으로 센다.
+// Android: ANDROID_ID(앱 서명 키·사용자·기기 조합마다 고정, 재설치해도 유지, 공장 초기화 때만 바뀜)를 쓴다.
+// 원래 값은 보내지 않고 SHA-256 해시만 보낸다. 자세한 내용과 iOS 할 일은 docs/device-id.md
+// TODO(iOS): Device.getId()는 iOS에서 identifierForVendor라 재설치하면 바뀐다. iOS 출시 전에
+//   키체인에 UUID를 저장해 재설치 후에도 유지되는 값으로 바꿀 것 (docs/device-id.md 참고)
+export type DeviceInfo = { platform: string; hash: string | null }
+
+let deviceInfo: Promise<DeviceInfo> | null = null
+function getDevice(): Promise<DeviceInfo> {
+  if (!deviceInfo) {
+    deviceInfo = (async () => {
+      const platform = Capacitor.getPlatform() // 'android' | 'ios' | 'web'
+      // 웹은 믿을 만한 기기 값이 없어서 보내지 않는다 (서버가 웹 게스트에 더 낮은 한도를 적용)
+      if (platform === 'web') return { platform, hash: null }
+      const { identifier } = await Device.getId()
+      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`say-it-in:${identifier}`))
+      const hash = [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
+      return { platform, hash }
+    })().catch(() => ({ platform: Capacitor.getPlatform(), hash: null }))
+  }
+  return deviceInfo
+}
+
 /** Edge Function에 AI 요청을 보내고 모델 응답 텍스트(JSON 문자열)를 받는다 */
 export async function callAi(request: AiRequest, model: string): Promise<string> {
-  await ensureSession()
+  const [, device] = await Promise.all([ensureSession(), getDevice()])
   const { data, error } = await supabase().functions.invoke<{ text: string }>('ai', {
-    body: { request, model, sessionId: currentSessionId },
+    body: { request, model, sessionId: currentSessionId, device },
   })
   if (error) {
     // FunctionsHttpError면 서버가 보낸 { error } 코드를 꺼낸다

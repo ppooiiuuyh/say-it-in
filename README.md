@@ -24,7 +24,7 @@ src/
 
 `.env`에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`를 넣으면(`.env.example` 참고) 앱이 OpenAI 키 없이
 Supabase Edge Function `ai`를 부릅니다. 기기마다 익명 계정으로 로그인하고, 함수가 프롬프트를 만들어 OpenAI를 호출한 뒤
-사용량을 `ai_usage` 테이블에 기록합니다(하루 상한 `AI_DAILY_LIMIT`, 기본 500회).
+사용량을 `ai_usage` 테이블에 기록합니다(하루 상한 `AI_DAILY_LIMIT`, 기본 500회). 앱 게스트는 기기 식별값(ANDROID_ID 해시) 기준으로 세고, 웹 게스트는 `AI_WEB_GUEST_DAILY_LIMIT`(기본 30회)를 씁니다. iOS 출시 전 할 일은 [docs/device-id.md](docs/device-id.md).
 
 ```
 supabase/functions/_shared/prompts.ts   프롬프트 (앱 BYOK 모드와 함수가 같이 씀)

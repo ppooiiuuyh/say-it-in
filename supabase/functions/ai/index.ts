@@ -16,6 +16,12 @@ const ALLOWED_MODELS = (Deno.env.get('AI_ALLOWED_MODELS') ?? 'gpt-6-luna')
   .filter(Boolean)
 /** 공정 사용 상한: 사용자 1명이 하루(UTC)에 부를 수 있는 횟수. 정상 사용자는 닿지 않는 선 */
 const DAILY_LIMIT = Number(Deno.env.get('AI_DAILY_LIMIT') ?? '500')
+/**
+ * 기기 식별값이 없는 게스트(웹)의 하루 상한. 웹은 브라우저 데이터를 지우면 새 게스트가 되므로 더 낮게 둔다.
+ * 앱 게스트는 기기(ANDROID_ID 해시) 기준으로 DAILY_LIMIT를 센다 → 재설치해도 한도가 다시 생기지 않는다.
+ * (기기 해시는 앱이 보내는 값이라 위조할 수 있다. 막으려면 Play Integrity 검증을 붙인다: docs/device-id.md)
+ */
+const WEB_GUEST_DAILY_LIMIT = Number(Deno.env.get('AI_WEB_GUEST_DAILY_LIMIT') ?? '30')
 /** 요청 본문 최대 크기와, 프롬프트에 넣을 최근 대화 수 */
 const MAX_BODY_BYTES = 64_000
 const MAX_TURNS = 40
@@ -107,7 +113,7 @@ Deno.serve(async (request) => {
   // 요청 읽기
   const raw = await request.text()
   if (raw.length > MAX_BODY_BYTES) return json(413, { error: 'too_large' })
-  let body: { request?: unknown; model?: string; sessionId?: unknown }
+  let body: { request?: unknown; model?: string; sessionId?: unknown; device?: { platform?: unknown; hash?: unknown } }
   try {
     body = JSON.parse(raw)
   } catch {
@@ -117,18 +123,26 @@ Deno.serve(async (request) => {
   const req = trim(body.request)
   const model = body.model && ALLOWED_MODELS.includes(body.model) ? body.model : ALLOWED_MODELS[0]
   const sessionId = typeof body.sessionId === 'string' ? body.sessionId.slice(0, 64) : null
+  const platform = typeof body.device?.platform === 'string' ? body.device.platform.slice(0, 16) : null
+  const deviceHash =
+    typeof body.device?.hash === 'string' && /^[0-9a-f]{64}$/.test(body.device.hash) ? body.device.hash : null
 
   // 2) 하루 사용량 상한
+  //    로그인 사용자: 계정 기준 · 앱 게스트: 기기 기준(재설치 우회 방지) · 웹 게스트: 계정 기준, 낮은 한도
+  const guest = !!user.is_anonymous
+  const byDevice = guest && !!deviceHash
+  const limit = guest && !deviceHash ? WEB_GUEST_DAILY_LIMIT : DAILY_LIMIT
   const since = new Date()
   since.setUTCHours(0, 0, 0, 0)
-  const { count, error: countError } = await admin
+  let usage = admin
     .from('ai_usage')
     .select('id', { count: 'exact', head: true })
-    .eq('user_id', user.id)
     .eq('ok', true)
     .gte('created_at', since.toISOString())
+  usage = byDevice ? usage.eq('device_hash', deviceHash) : usage.eq('user_id', user.id)
+  const { count, error: countError } = await usage
   if (countError) console.error('usage count failed', countError)
-  else if ((count ?? 0) >= DAILY_LIMIT) return json(429, { error: 'daily_limit' })
+  else if ((count ?? 0) >= limit) return json(429, { error: 'daily_limit' })
 
   // 3) OpenAI 호출
   const { instructions, input } = buildPrompt(req)
@@ -144,6 +158,8 @@ Deno.serve(async (request) => {
     const { error } = await admin.from('ai_usage').insert({
       user_id: user.id,
       session_id: sessionId,
+      device_hash: deviceHash,
+      platform,
       task: req.task,
       model,
       input: newInput(req),
