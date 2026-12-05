@@ -1,6 +1,12 @@
 // 지원 언어 목록. id는 프롬프트에 그대로 들어가는 언어 이름이라 바꾸면 기존 설정과 어긋난다.
 
-export type AccentOption = { id: string; label: string; instruction: string }
+export type AccentOption = {
+  id: string
+  /** 기기 내장 음성에 넘길 BCP 47 언어 태그. 없으면 기기 기본 음성 */
+  locale?: string
+  label: string
+  instruction: string
+}
 
 export type LanguageInfo = {
   id: string
@@ -19,8 +25,8 @@ export const LANGUAGES: LanguageInfo[] = [
     label: '한국어',
     script: /[가-힣]/,
     accents: [
-      { id: 'ko-seoul', label: '🇰🇷 표준어 (서울)', instruction: 'a standard Seoul Korean accent' },
-      { id: 'ko-gyeongsang', label: '🇰🇷 경상도', instruction: 'a Gyeongsang (Busan) dialect accent' },
+      { id: 'ko-seoul', locale: 'ko-KR', label: '🇰🇷 표준어 (서울)', instruction: 'a standard Seoul Korean accent' },
+      { id: 'ko-gyeongsang', locale: 'ko-KR', label: '🇰🇷 경상도', instruction: 'a Gyeongsang (Busan) dialect accent' },
     ],
     preview: '안녕하세요! 만나서 반가워요. 같이 대화 연습해 볼까요?',
   },
@@ -28,12 +34,12 @@ export const LANGUAGES: LanguageInfo[] = [
     id: 'English',
     label: 'English (영어)',
     accents: [
-      { id: 'american', label: '🇺🇸 미국', instruction: 'a General American English accent' },
-      { id: 'british', label: '🇬🇧 영국', instruction: 'a British (Southern English, RP) accent' },
-      { id: 'australian', label: '🇦🇺 호주', instruction: 'an Australian English accent' },
-      { id: 'canadian', label: '🇨🇦 캐나다', instruction: 'a Canadian English accent' },
-      { id: 'irish', label: '🇮🇪 아일랜드', instruction: 'an Irish English accent' },
-      { id: 'indian', label: '🇮🇳 인도', instruction: 'an Indian English accent' },
+      { id: 'american', locale: 'en-US', label: '🇺🇸 미국', instruction: 'a General American English accent' },
+      { id: 'british', locale: 'en-GB', label: '🇬🇧 영국', instruction: 'a British (Southern English, RP) accent' },
+      { id: 'australian', locale: 'en-AU', label: '🇦🇺 호주', instruction: 'an Australian English accent' },
+      { id: 'canadian', locale: 'en-CA', label: '🇨🇦 캐나다', instruction: 'a Canadian English accent' },
+      { id: 'irish', locale: 'en-IE', label: '🇮🇪 아일랜드', instruction: 'an Irish English accent' },
+      { id: 'indian', locale: 'en-IN', label: '🇮🇳 인도', instruction: 'an Indian English accent' },
     ],
     preview: 'Hi there! Nice to meet you. Shall we practice a little conversation together?',
   },
@@ -42,8 +48,8 @@ export const LANGUAGES: LanguageInfo[] = [
     label: '日本語 (일본어)',
     script: /[぀-ヿ]/,
     accents: [
-      { id: 'ja-tokyo', label: '🇯🇵 표준어 (도쿄)', instruction: 'a standard Tokyo Japanese accent' },
-      { id: 'ja-kansai', label: '🇯🇵 간사이 (오사카)', instruction: 'a Kansai (Osaka) dialect accent' },
+      { id: 'ja-tokyo', locale: 'ja-JP', label: '🇯🇵 표준어 (도쿄)', instruction: 'a standard Tokyo Japanese accent' },
+      { id: 'ja-kansai', locale: 'ja-JP', label: '🇯🇵 간사이 (오사카)', instruction: 'a Kansai (Osaka) dialect accent' },
     ],
     preview: 'こんにちは！はじめまして。一緒に会話の練習をしましょうか？',
   },
@@ -52,8 +58,8 @@ export const LANGUAGES: LanguageInfo[] = [
     label: '中文 (중국어)',
     script: /[一-鿿]/,
     accents: [
-      { id: 'zh-mainland', label: '🇨🇳 표준어 (보통화)', instruction: 'a standard Mainland Mandarin (Putonghua) accent' },
-      { id: 'zh-taiwan', label: '🇹🇼 대만', instruction: 'a Taiwanese Mandarin accent' },
+      { id: 'zh-mainland', locale: 'zh-CN', label: '🇨🇳 표준어 (보통화)', instruction: 'a standard Mainland Mandarin (Putonghua) accent' },
+      { id: 'zh-taiwan', locale: 'zh-TW', label: '🇹🇼 대만', instruction: 'a Taiwanese Mandarin accent' },
     ],
     preview: '你好！很高兴认识你。我们一起练习一下对话吧？',
   },
@@ -61,9 +67,9 @@ export const LANGUAGES: LanguageInfo[] = [
     id: 'Español',
     label: 'Español (스페인어)',
     accents: [
-      { id: 'es-spain', label: '🇪🇸 스페인', instruction: 'a Castilian Spanish (Spain) accent' },
-      { id: 'es-mexico', label: '🇲🇽 멕시코', instruction: 'a Mexican Spanish accent' },
-      { id: 'es-argentina', label: '🇦🇷 아르헨티나', instruction: 'an Argentine (Rioplatense) Spanish accent' },
+      { id: 'es-spain', locale: 'es-ES', label: '🇪🇸 스페인', instruction: 'a Castilian Spanish (Spain) accent' },
+      { id: 'es-mexico', locale: 'es-MX', label: '🇲🇽 멕시코', instruction: 'a Mexican Spanish accent' },
+      { id: 'es-argentina', locale: 'es-AR', label: '🇦🇷 아르헨티나', instruction: 'an Argentine (Rioplatense) Spanish accent' },
     ],
     preview: '¡Hola! Encantado de conocerte. ¿Practicamos un poco de conversación?',
   },
@@ -71,8 +77,8 @@ export const LANGUAGES: LanguageInfo[] = [
     id: 'Français',
     label: 'Français (프랑스어)',
     accents: [
-      { id: 'fr-france', label: '🇫🇷 프랑스', instruction: 'a standard Parisian French accent' },
-      { id: 'fr-quebec', label: '🇨🇦 캐나다 (퀘벡)', instruction: 'a Québécois French accent' },
+      { id: 'fr-france', locale: 'fr-FR', label: '🇫🇷 프랑스', instruction: 'a standard Parisian French accent' },
+      { id: 'fr-quebec', locale: 'fr-CA', label: '🇨🇦 캐나다 (퀘벡)', instruction: 'a Québécois French accent' },
     ],
     preview: 'Bonjour ! Ravi de vous rencontrer. On pratique un peu la conversation ensemble ?',
   },
@@ -80,8 +86,8 @@ export const LANGUAGES: LanguageInfo[] = [
     id: 'Deutsch',
     label: 'Deutsch (독일어)',
     accents: [
-      { id: 'de-germany', label: '🇩🇪 독일', instruction: 'a standard German (Hochdeutsch) accent' },
-      { id: 'de-austria', label: '🇦🇹 오스트리아', instruction: 'an Austrian German accent' },
+      { id: 'de-germany', locale: 'de-DE', label: '🇩🇪 독일', instruction: 'a standard German (Hochdeutsch) accent' },
+      { id: 'de-austria', locale: 'de-AT', label: '🇦🇹 오스트리아', instruction: 'an Austrian German accent' },
     ],
     preview: 'Hallo! Schön, dich kennenzulernen. Wollen wir ein bisschen Konversation üben?',
   },
@@ -89,8 +95,8 @@ export const LANGUAGES: LanguageInfo[] = [
     id: 'Tiếng Việt',
     label: 'Tiếng Việt (베트남어)',
     accents: [
-      { id: 'vi-north', label: '🇻🇳 북부 (하노이)', instruction: 'a Northern (Hanoi) Vietnamese accent' },
-      { id: 'vi-south', label: '🇻🇳 남부 (호찌민)', instruction: 'a Southern (Saigon) Vietnamese accent' },
+      { id: 'vi-north', locale: 'vi-VN', label: '🇻🇳 북부 (하노이)', instruction: 'a Northern (Hanoi) Vietnamese accent' },
+      { id: 'vi-south', locale: 'vi-VN', label: '🇻🇳 남부 (호찌민)', instruction: 'a Southern (Saigon) Vietnamese accent' },
     ],
     preview: 'Xin chào! Rất vui được gặp bạn. Chúng ta cùng luyện hội thoại nhé?',
   },

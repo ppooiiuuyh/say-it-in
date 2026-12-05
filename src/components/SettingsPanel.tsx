@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useKeyStatus } from '../lib/apiKey'
 import { LEVELS, MODELS, type Settings } from '../lib/settings'
 import { accentsFor, languageOptions, previewLine, resolveAccent } from '../lib/languages'
-import { speak, speechStyle, VOICES } from '../lib/speech'
+import { speak, speechStyle, TTS_ENGINES, VOICES } from '../lib/speech'
 import { Button, Field, Select, TextInput } from './ui'
 
 type Props = {
@@ -112,10 +112,23 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
         <Select value={draft.level} options={LEVELS} onChange={(level) => set({ level })} />
       </Field>
 
+      <Field
+        label="음성"
+        hint={
+          draft.ttsEngine === 'device'
+            ? '휴대폰에 설치된 음성으로 읽어요. 사투리 억양은 표준 발음으로 읽어요.'
+            : 'OpenAI 음성은 2027년 1월 6일에 종료될 예정이에요.'
+        }
+      >
+        <Select value={draft.ttsEngine} options={TTS_ENGINES} onChange={(ttsEngine) => set({ ttsEngine })} />
+      </Field>
+
       <div className="grid grid-cols-2 gap-3">
-        <Field label="목소리">
-          <Select value={draft.voice} options={VOICES} onChange={(voice) => set({ voice })} />
-        </Field>
+        {draft.ttsEngine === 'openai' && (
+          <Field label="목소리">
+            <Select value={draft.voice} options={VOICES} onChange={(voice) => set({ voice })} />
+          </Field>
+        )}
         <Field label="억양 (국적)">
           <Select
             value={resolveAccent(draft.targetLanguage, draft.accent).id}
@@ -139,7 +152,7 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
         </Field>
         <button
           onClick={preview}
-          disabled={!draft.apiKey || previewing === 'loading' || previewing === 'playing'}
+          disabled={(draft.ttsEngine === 'openai' && !draft.apiKey) || previewing === 'loading' || previewing === 'playing'}
           className="h-12 rounded-xl border border-brand-100 bg-brand-50 text-sm font-semibold text-brand-700 transition hover:border-brand-500 disabled:opacity-50"
         >
           {{ idle: '🔊 미리듣기', loading: '⏳ 만드는 중…', playing: '🔊 재생 중…', error: '⚠️ 다시 시도' }[previewing]}

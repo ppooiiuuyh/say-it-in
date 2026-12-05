@@ -1,4 +1,5 @@
 // 사용자 설정(BYOK). 키는 이 브라우저의 localStorage에만 저장되고 OpenAI 외의 서버로 보내지 않는다.
+import type { TtsEngine } from './speech'
 
 export const MODELS = [
   { id: 'gpt-6-luna', label: '6-luna' },
@@ -22,7 +23,9 @@ export type Settings = {
   targetLanguage: string
   /** 연습 언어 실력(자기 평가) */
   level: Level
-  /** 음성 듣기 목소리 */
+  /** 음성 엔진: 기기 내장(무료) 또는 OpenAI */
+  ttsEngine: TtsEngine
+  /** 음성 듣기 목소리 (OpenAI 엔진만) */
   voice: string
   /** 억양(국적) — speech.ts의 ACCENTS id */
   accent: string
@@ -42,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   nativeLanguage: '한국어',
   targetLanguage: 'English',
   level: 'beginner',
+  ttsEngine: 'device',
   voice: 'marin',
   accent: 'american',
   speechSpeed: 1,
