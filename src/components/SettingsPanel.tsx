@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useKeyStatus } from '../lib/apiKey'
+import { serverMode } from '../lib/backend'
 import { LEVELS, MODELS, type Settings } from '../lib/settings'
 import { accentsFor, languageOptions, previewLine, resolveAccent } from '../lib/languages'
 import { speak, speechStyle, TTS_ENGINES, VOICES } from '../lib/speech'
@@ -19,8 +20,8 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
   const set = (patch: Partial<Settings>) => setDraft({ ...draft, ...patch })
   const sameLanguage = draft.nativeLanguage === draft.targetLanguage
   // 입력이 멈추면 키가 통하는지 확인 (모델 목록 조회, 과금 없음)
-  const keyStatus = useKeyStatus(draft.apiKey, 600)
-  const keyProblem = keyStatus === 'missing' || keyStatus === 'invalid'
+  const keyStatus = useKeyStatus(serverMode ? '' : draft.apiKey, 600)
+  const keyProblem = !serverMode && (keyStatus === 'missing' || keyStatus === 'invalid')
   const [previewing, setPreviewing] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle')
 
   // 지금 고른 목소리·억양·속도로 미리듣기 (같은 조합은 캐시에서 바로 재생)
@@ -45,48 +46,54 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
       )}
       <div>
         <h1 className="text-3xl font-bold tracking-tight">설정</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          OpenAI API 키는 이 기기에만 저장되고, OpenAI 외의 어떤 서버로도 보내지 않습니다.
-        </p>
+        {!serverMode && (
+          <p className="mt-2 text-sm text-slate-500">
+            OpenAI API 키는 이 기기에만 저장되고, OpenAI 외의 어떤 서버로도 보내지 않습니다.
+          </p>
+        )}
       </div>
 
-      <div
-        className={`-mx-3 rounded-2xl px-3 py-3 transition ${keyProblem ? 'bg-amber-50 ring-2 ring-amber-400' : ''}`}
-      >
-        <Field
-          label="OpenAI API 키"
-          hint={
-            <span
-              className={
-                keyProblem ? 'font-medium text-amber-700' : keyStatus === 'valid' ? 'text-emerald-600' : undefined
+      {!serverMode && (
+        <>
+          <div
+            className={`-mx-3 rounded-2xl px-3 py-3 transition ${keyProblem ? 'bg-amber-50 ring-2 ring-amber-400' : ''}`}
+          >
+            <Field
+              label="OpenAI API 키"
+              hint={
+                <span
+                  className={
+                    keyProblem ? 'font-medium text-amber-700' : keyStatus === 'valid' ? 'text-emerald-600' : undefined
+                  }
+                >
+                  {
+                    {
+                      missing: '키를 넣어야 대화를 시작할 수 있어요.',
+                      checking: '키 확인 중…',
+                      valid: '✓ 사용할 수 있는 키예요.',
+                      invalid: '⚠ OpenAI가 이 키를 거절했어요. 키를 다시 확인해 주세요.',
+                      unknown: '지금은 키를 확인할 수 없어요 (네트워크 확인).',
+                    }[keyStatus]
+                  }
+                </span>
               }
             >
-              {
-                {
-                  missing: '키를 넣어야 대화를 시작할 수 있어요.',
-                  checking: '키 확인 중…',
-                  valid: '✓ 사용할 수 있는 키예요.',
-                  invalid: '⚠ OpenAI가 이 키를 거절했어요. 키를 다시 확인해 주세요.',
-                  unknown: '지금은 키를 확인할 수 없어요 (네트워크 확인).',
-                }[keyStatus]
-              }
-            </span>
-          }
-        >
-          <TextInput
-            type="password"
-            autoComplete="off"
-            placeholder="sk-..."
-            autoFocus={keyProblem}
-            value={draft.apiKey}
-            onChange={(e) => set({ apiKey: e.target.value.trim() })}
-          />
-        </Field>
-      </div>
+              <TextInput
+                type="password"
+                autoComplete="off"
+                placeholder="sk-..."
+                autoFocus={keyProblem}
+                value={draft.apiKey}
+                onChange={(e) => set({ apiKey: e.target.value.trim() })}
+              />
+            </Field>
+          </div>
 
-      <Field label="모델">
-        <Select value={draft.model} options={MODELS} onChange={(model) => set({ model })} />
-      </Field>
+          <Field label="모델">
+            <Select value={draft.model} options={MODELS} onChange={(model) => set({ model })} />
+          </Field>
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="내 언어" hint="번역·설명·피드백 언어">
@@ -120,7 +127,12 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
             : 'OpenAI 음성은 2027년 1월 6일에 종료될 예정이에요.'
         }
       >
-        <Select value={draft.ttsEngine} options={TTS_ENGINES} onChange={(ttsEngine) => set({ ttsEngine })} />
+        <Select
+          value={draft.ttsEngine}
+          // 서버 모드에서는 사용자 OpenAI 키가 없으니 기기 음성만
+          options={serverMode ? TTS_ENGINES.filter((e) => e.id === 'device') : TTS_ENGINES}
+          onChange={(ttsEngine) => set({ ttsEngine })}
+        />
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
@@ -152,7 +164,9 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
         </Field>
         <button
           onClick={preview}
-          disabled={(draft.ttsEngine === 'openai' && !draft.apiKey) || previewing === 'loading' || previewing === 'playing'}
+          disabled={
+            (draft.ttsEngine === 'openai' && !draft.apiKey) || previewing === 'loading' || previewing === 'playing'
+          }
           className="h-12 rounded-xl border border-brand-100 bg-brand-50 text-sm font-semibold text-brand-700 transition hover:border-brand-500 disabled:opacity-50"
         >
           {{ idle: '🔊 미리듣기', loading: '⏳ 만드는 중…', playing: '🔊 재생 중…', error: '⚠️ 다시 시도' }[previewing]}

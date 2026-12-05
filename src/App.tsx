@@ -6,6 +6,7 @@ import { NewSessionScreen } from './components/NewSessionScreen'
 import { NotebookScreen } from './components/NotebookScreen'
 import { SettingsPanel } from './components/SettingsPanel'
 import { useKeyStatus } from './lib/apiKey'
+import { serverMode } from './lib/backend'
 import { newSessionId, type SavedSession } from './lib/history'
 import type { Session } from './lib/session'
 import { loadSettings, saveSettings, type Settings } from './lib/settings'
@@ -21,7 +22,9 @@ export default function App() {
   // 지금 채팅의 기록 id와, 기록에서 열었을 때의 저장본
   const [sessionId, setSessionId] = useState(newSessionId)
   const [saved, setSaved] = useState<SavedSession | undefined>()
-  const keyStatus = useKeyStatus(settings.apiKey)
+  // 서버 모드에서는 사용자 키가 필요 없다
+  const byokStatus = useKeyStatus(serverMode ? '' : settings.apiKey)
+  const keyStatus = serverMode ? 'valid' : byokStatus
 
   const updateSettings = (next: Settings) => {
     saveSettings(next)
