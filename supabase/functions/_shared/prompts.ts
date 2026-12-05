@@ -60,14 +60,20 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
   switch (req.task) {
     case 'brief': {
       const reroll = !!req.reroll
+      const fresh = reroll || !s.scene
       instructions =
         `You set up a role-play scene for a learner practicing ${p.targetLanguage}. ${ctx} ` +
         `Write the scene in ${p.nativeLanguage}: description is vivid prose of 3-5 sentences addressed to the learner ` +
         `(where they are, what is happening, who they will talk to). myRole, partnerRole, goal: short phrases in ${p.nativeLanguage}. ` +
         (reroll && s.scene
-          ? `Create a NEW scene for the same situation that is clearly different from the current scene ` +
-            `(different place details, characters, or twist), while still honoring every learner request in the thread. `
+          ? `Throw away the current scene and create a completely NEW one for the same situation: a different topic or premise, setting and characters. ` +
+            `Do not reuse anything from the current scene except the learner's requests in the thread. `
           : `If the learner asked for changes in the thread, revise the current scene to reflect all of them. `) +
+        (fresh
+          ? `Avoid the most obvious, cliché take on this situation (the first idea anyone would think of). ` +
+            `For variety, pick ONE of these random seeds that fits the situation and build the core topic or premise around it ` +
+            `(ignore the others; if none fits, invent something equally unexpected): ${pickSeeds(4).join(', ')}. `
+          : '') +
         `If the learner asks to swap roles, exchange myRole and partnerRole, rewrite the description from the learner's new role, ` +
         `and give a goal that fits that new role. ` +
         (s.scene
@@ -79,7 +85,9 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
         `(for a new scene, what is different; empty string if there were no requests). ` +
         `Format: {"scene":{"description":"...","myRole":"...","partnerRole":"...","goal":"..."},"tone":"...","vocabLevel":"...","reply":"..."}`
       input =
-        `Current scene: ${s.scene ? JSON.stringify(s.scene) : '(none yet)'}\n` +
+        (reroll && s.scene
+          ? `Scene to replace (do not reuse): ${JSON.stringify(s.scene)}\n`
+          : `Current scene: ${s.scene ? JSON.stringify(s.scene) : '(none yet)'}\n`) +
         `Thread:\n${req.thread.length ? sideTranscript(req.thread) : '(no requests)'}`
       break
     }
@@ -150,4 +158,75 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
       break
   }
   return { instructions: instructions + JSON_ONLY, input }
+}
+
+/** 새 장면을 뽑을 때마다 다른 쪽으로 가도록 섞어 주는 무작위 소재 (늘 같은 뻔한 주제가 나오는 것을 막는다) */
+const SCENE_SEEDS = [
+  'bears',
+  'time travel',
+  'instant noodles',
+  'zombies',
+  'socks',
+  'aliens',
+  'penguins',
+  'elevators',
+  'superpowers',
+  'dinosaurs',
+  'cereal',
+  'umbrellas',
+  'cats vs dogs',
+  'pirates',
+  'haunted houses',
+  'karaoke',
+  'board games',
+  'sharks',
+  'mirrors',
+  'ninjas',
+  'robots',
+  'lottery money',
+  'desert islands',
+  'pigeons',
+  'sleep',
+  'breakfast',
+  'ghosts',
+  'spicy food',
+  'giant ants',
+  'the moon',
+  'video games',
+  'wizards',
+  'cold showers',
+  'traffic lights',
+  'office chairs',
+  'hats',
+  'snow',
+  'magic tricks',
+  'vending machines',
+  'hamsters',
+  'movie sequels',
+  'tea vs coffee',
+  'camping',
+  'shoes',
+  'clouds',
+  'invisibility',
+  'octopuses',
+  'birthdays',
+  'trains',
+  'escalators',
+  'sandwiches',
+  'gorillas',
+  'mosquitoes',
+  'old phones',
+  'garlic',
+  'gym',
+  'mountains',
+  'fireworks',
+  'libraries',
+  'boxing kangaroos',
+]
+
+function pickSeeds(n: number) {
+  const pool = [...SCENE_SEEDS]
+  const out: string[] = []
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
+  return out
 }
