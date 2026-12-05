@@ -24,13 +24,13 @@ export const es: Messages = {
   'home.checkingKey': 'Comprobando la clave de API…',
   'home.newChat': '+ Nueva conversación',
 
-  'account.guestLogin': 'Invitado · Entrar',
+  'account.guest': 'Invitado',
   'account.myAccount': 'Mi cuenta',
   'account.settingsTitle': 'Ajustes de la cuenta',
   'account.redirecting': 'Abriendo…',
   'account.viewPlans': 'Ver planes',
   'account.subscribed': 'Pro',
-  'account.freeUpgrade': 'Gratis · Mejorar',
+  'account.free': 'Gratis',
 
   'limit.title': 'Ya usaste tus mensajes gratis de hoy',
   'limit.body': 'El plan gratuito incluye {count} mensajes al día. Se renuevan {reset}.',

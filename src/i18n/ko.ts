@@ -25,13 +25,13 @@ export const ko = {
   'home.newChat': '+ 새 대화 시작',
 
   // 우상단 계정 배지
-  'account.guestLogin': '게스트 · 로그인',
+  'account.guest': '게스트',
   'account.myAccount': '내 계정',
   'account.settingsTitle': '계정 설정',
   'account.redirecting': '이동 중…',
   'account.viewPlans': '플랜 보기',
   'account.subscribed': '구독 중',
-  'account.freeUpgrade': '무료 · 업그레이드',
+  'account.free': '무료',
 
   // 무료 한도 안내 창
   'limit.title': '오늘 무료 대화를 다 썼어요',

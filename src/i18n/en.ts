@@ -22,13 +22,13 @@ export const en: Messages = {
   'home.checkingKey': 'Checking API key…',
   'home.newChat': '+ New chat',
 
-  'account.guestLogin': 'Guest · Sign in',
+  'account.guest': 'Guest',
   'account.myAccount': 'My account',
   'account.settingsTitle': 'Account settings',
   'account.redirecting': 'Opening…',
   'account.viewPlans': 'View plans',
   'account.subscribed': 'Pro',
-  'account.freeUpgrade': 'Free · Upgrade',
+  'account.free': 'Free',
 
   'limit.title': "You've used today's free chats",
   'limit.body': 'The free plan includes {count} messages a day. They refill {reset}.',

@@ -20,6 +20,7 @@ import { ExplainContext } from '../lib/explainContext'
 import { Explain, ExplainPanel } from './Explain'
 import { SpeakButton } from './SpeakButton'
 import { AccountBadge } from './AccountBadge'
+import { IconButton, NotebookIcon, SettingsIcon } from './icons'
 
 type Props = {
   settings: Settings
@@ -195,17 +196,17 @@ export function ChatScreen({
                 ‹
               </button>
               <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{session.situation}</h1>
-              <div className="flex shrink-0 items-center gap-3 text-sm text-slate-500">
+              <div className="-mr-2 flex shrink-0 items-center gap-0.5">
                 <AccountBadge onUpgrade={onOpenPlans} onAccount={onOpenSettings} compact />
-                <button onClick={onOpenNotebook} className="hover:text-slate-900">
-                  {t('common.notes')}
-                </button>
-                <button onClick={onOpenSettings} className="hover:text-slate-900">
-                  {t('common.settings')}
-                </button>
+                <IconButton label={t('common.notes')} onClick={onOpenNotebook} className="ml-1">
+                  <NotebookIcon />
+                </IconButton>
+                <IconButton label={t('common.settings')} onClick={onOpenSettings}>
+                  <SettingsIcon />
+                </IconButton>
               </div>
             </div>
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+            <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs whitespace-nowrap text-slate-500">
               <span className="rounded-full bg-slate-100 px-2 py-0.5">{target}</span>
               <span className="rounded-full bg-slate-100 px-2 py-0.5">{toneLabel(session.tone)}</span>
               <span className="rounded-full bg-slate-100 px-2 py-0.5">{vocabLabel(session.vocabLevel)}</span>

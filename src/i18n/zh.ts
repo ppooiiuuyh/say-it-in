@@ -21,13 +21,13 @@ export const zh: Messages = {
   'home.checkingKey': '正在验证 API 密钥…',
   'home.newChat': '+ 开始新对话',
 
-  'account.guestLogin': '访客 · 登录',
+  'account.guest': '访客',
   'account.myAccount': '我的账号',
   'account.settingsTitle': '账号设置',
   'account.redirecting': '正在跳转…',
   'account.viewPlans': '查看方案',
   'account.subscribed': '已订阅',
-  'account.freeUpgrade': '免费 · 升级',
+  'account.free': '免费',
 
   'limit.title': '今天的免费次数已用完',
   'limit.body': '免费版每天可发送 {count} 条消息，{reset}恢复。',

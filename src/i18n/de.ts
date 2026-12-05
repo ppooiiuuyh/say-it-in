@@ -24,13 +24,13 @@ export const de: Messages = {
   'home.checkingKey': 'API-Schlüssel wird geprüft…',
   'home.newChat': '+ Neues Gespräch',
 
-  'account.guestLogin': 'Gast · Anmelden',
+  'account.guest': 'Gast',
   'account.myAccount': 'Mein Konto',
   'account.settingsTitle': 'Kontoeinstellungen',
   'account.redirecting': 'Wird geöffnet…',
   'account.viewPlans': 'Pläne ansehen',
   'account.subscribed': 'Pro',
-  'account.freeUpgrade': 'Kostenlos · Upgrade',
+  'account.free': 'Gratis',
 
   'limit.title': 'Deine Gratis-Nachrichten für heute sind aufgebraucht',
   'limit.body': 'Im kostenlosen Plan hast du {count} Nachrichten pro Tag. Sie werden {reset} wieder aufgefüllt.',

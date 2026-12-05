@@ -21,13 +21,13 @@ export const ja: Messages = {
   'home.checkingKey': 'APIキーを確認中…',
   'home.newChat': '+ 新しい会話',
 
-  'account.guestLogin': 'ゲスト · ログイン',
+  'account.guest': 'ゲスト',
   'account.myAccount': 'マイアカウント',
   'account.settingsTitle': 'アカウント設定',
   'account.redirecting': '移動中…',
   'account.viewPlans': 'プランを見る',
   'account.subscribed': '登録中',
-  'account.freeUpgrade': '無料 · アップグレード',
+  'account.free': '無料',
 
   'limit.title': '今日の無料分を使い切りました',
   'limit.body': '無料プランでは1日{count}件までメッセージを送れます。{reset}回復します。',

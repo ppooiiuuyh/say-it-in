@@ -172,7 +172,14 @@ export async function fetchLimits(): Promise<Limits | null> {
 const APP_CALLBACK = 'com.sayitin.app://auth-callback'
 const redirectTo = () => (native ? APP_CALLBACK : window.location.origin + window.location.pathname)
 
-export type Account = { email: string | null; name: string | null; anonymous: boolean; subscribed: boolean } | null
+export type Account = {
+  email: string | null
+  name: string | null
+  /** 구글 프로필 사진 */
+  avatarUrl: string | null
+  anonymous: boolean
+  subscribed: boolean
+} | null
 
 function toAccount(user: User | null | undefined): Account {
   if (!user) return null
@@ -180,6 +187,7 @@ function toAccount(user: User | null | undefined): Account {
   return {
     email: user.email ?? null,
     name: (meta.full_name as string) ?? (meta.name as string) ?? null,
+    avatarUrl: (meta.avatar_url as string) ?? (meta.picture as string) ?? null,
     anonymous: !!user.is_anonymous,
     subscribed: false,
   }

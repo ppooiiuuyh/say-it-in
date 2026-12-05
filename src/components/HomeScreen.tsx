@@ -3,6 +3,7 @@ import { keyUsable, type KeyStatus } from '../lib/apiKey'
 import { averageScore, deleteSession, listSessions, type SavedSession } from '../lib/history'
 import { FREE_HISTORY_LIMIT, historyLimit, usePlan } from '../lib/plan'
 import { AccountBadge } from './AccountBadge'
+import { IconButton, NotebookIcon, SettingsIcon } from './icons'
 import { languageName, relativeTime, useT } from '../i18n'
 
 type Props = {
@@ -38,28 +39,24 @@ export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, 
 
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col bg-white shadow-sm">
-      <header className="flex items-center justify-end gap-4 px-5 pt-4 pb-2 text-sm text-slate-500">
-        <span className="mr-auto" />
+      <header className="flex items-center justify-end gap-1 px-4 pt-3 pb-1">
         <AccountBadge onUpgrade={onOpenPlans} onAccount={onOpenSettings} />
-        <button onClick={onOpenNotebook} className="hover:text-slate-900">
-          {t('common.notes')}
-        </button>
-        <button
+        <IconButton label={t('common.notes')} onClick={onOpenNotebook} className="ml-1">
+          <NotebookIcon />
+        </IconButton>
+        <IconButton
+          label={t('common.settings')}
           onClick={onOpenSettings}
-          className={
-            needsKey
-              ? 'relative rounded-full bg-amber-100 px-3 font-semibold text-amber-800 ring-2 ring-amber-400 hover:bg-amber-200'
-              : 'hover:text-slate-900'
-          }
+          className={needsKey ? 'bg-amber-100 text-amber-800 ring-2 ring-amber-400 hover:bg-amber-200' : ''}
         >
-          {t('common.settings')}
+          <SettingsIcon />
           {needsKey && (
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-500 opacity-75" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" />
             </span>
           )}
-        </button>
+        </IconButton>
       </header>
 
       <main className="flex-1 overflow-y-auto px-5 py-3">

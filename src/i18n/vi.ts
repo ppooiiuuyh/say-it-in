@@ -21,13 +21,13 @@ export const vi: Messages = {
   'home.checkingKey': 'Đang kiểm tra khoá API…',
   'home.newChat': '+ Hội thoại mới',
 
-  'account.guestLogin': 'Khách · Đăng nhập',
+  'account.guest': 'Khách',
   'account.myAccount': 'Tài khoản của tôi',
   'account.settingsTitle': 'Cài đặt tài khoản',
   'account.redirecting': 'Đang mở…',
   'account.viewPlans': 'Xem các gói',
   'account.subscribed': 'Pro',
-  'account.freeUpgrade': 'Miễn phí · Nâng cấp',
+  'account.free': 'Miễn phí',
 
   'limit.title': 'Bạn đã dùng hết lượt miễn phí hôm nay',
   'limit.body': 'Gói miễn phí cho phép gửi {count} tin nhắn mỗi ngày. Lượt sẽ được làm mới {reset}.',
