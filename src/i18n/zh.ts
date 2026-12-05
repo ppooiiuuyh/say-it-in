@@ -150,6 +150,7 @@ export const zh: Messages = {
   'sketch.qPolish': '帮我润色一下',
   'sketch.micStart': '语音输入',
   'sketch.micStop': '停止',
+  'sketch.micLang': '语音识别语言：{lang}',
   'sketch.micSwitch': '切换识别语言',
   'sketch.micDenied': '没有麦克风权限，请在手机设置中允许使用麦克风。',
   'sketch.micFailed': '没听清楚，再说一次？',
@@ -162,7 +163,7 @@ export const zh: Messages = {
   'sketch.clear': '清空草稿',
   'sketch.applyRevised': '放进草稿',
   'sketch.coachThinking': '教练正在看…',
-  'sketch.askPlaceholder': '向教练提问，用什么语言都行',
+  'sketch.askPlaceholder': '例如：跟朋友也这么说吗？',
   'sketch.ask': '提问',
   'sketch.sendThis': '就发这句',
 

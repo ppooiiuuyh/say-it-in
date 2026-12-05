@@ -218,7 +218,7 @@ export function SketchPanel({ settings, session, history, initialDraft, sending,
                   aria-label={t('sketch.micSwitch')}
                   className="h-8 shrink-0 rounded-full px-2.5 text-xs text-slate-500 ring-1 ring-slate-200 hover:ring-brand-500 disabled:opacity-40"
                 >
-                  {micLang === 'target' ? target : native} ⇄
+                  {t('sketch.micLang', { lang: micLang === 'target' ? target : native })} ⇄
                 </button>
               </>
             </div>

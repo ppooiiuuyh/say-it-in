@@ -153,6 +153,7 @@ export const en: Messages = {
   'sketch.qPolish': 'Polish it',
   'sketch.micStart': 'Speak',
   'sketch.micStop': 'Stop',
+  'sketch.micLang': 'Speech language: {lang}',
   'sketch.micSwitch': 'Switch listening language',
   'sketch.micDenied': 'Microphone access is off. Allow it in your phone settings.',
   'sketch.micFailed': "Didn't catch that. Try again?",
@@ -165,7 +166,7 @@ export const en: Messages = {
   'sketch.clear': 'Clear draft',
   'sketch.applyRevised': 'Use in draft',
   'sketch.coachThinking': 'Coach is looking…',
-  'sketch.askPlaceholder': 'Ask the coach, in any language',
+  'sketch.askPlaceholder': 'e.g. Would I say this to a friend too?',
   'sketch.ask': 'Ask',
   'sketch.sendThis': 'Send this',
 

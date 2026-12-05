@@ -152,6 +152,7 @@ export const vi: Messages = {
   'sketch.qPolish': 'Trau chuốt giúp mình',
   'sketch.micStart': 'Nói',
   'sketch.micStop': 'Dừng',
+  'sketch.micLang': 'Ngôn ngữ nhận giọng: {lang}',
   'sketch.micSwitch': 'Đổi ngôn ngữ nhận giọng',
   'sketch.micDenied': 'Chưa có quyền dùng micro. Hãy cho phép trong cài đặt điện thoại.',
   'sketch.micFailed': 'Mình chưa nghe rõ. Bạn nói lại nhé?',
@@ -164,7 +165,7 @@ export const vi: Messages = {
   'sketch.clear': 'Xoá bản nháp',
   'sketch.applyRevised': 'Đưa vào bản nháp',
   'sketch.coachThinking': 'Huấn luyện viên đang xem…',
-  'sketch.askPlaceholder': 'Hỏi huấn luyện viên, bằng ngôn ngữ nào cũng được',
+  'sketch.askPlaceholder': 'VD: Nói với bạn bè cũng vậy được không?',
   'sketch.ask': 'Hỏi',
   'sketch.sendThis': 'Gửi câu này',
 

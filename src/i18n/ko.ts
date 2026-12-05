@@ -163,6 +163,7 @@ export const ko = {
   'sketch.qPolish': '다듬어줘',
   'sketch.micStart': '말로 입력',
   'sketch.micStop': '그만 듣기',
+  'sketch.micLang': '음성 인식 언어: {lang}',
   'sketch.micSwitch': '들을 언어 바꾸기',
   'sketch.micDenied': '마이크 권한이 없어요. 휴대폰 설정에서 마이크를 허용해 주세요.',
   'sketch.micFailed': '잘 못 알아들었어요. 다시 말해 볼까요?',
@@ -175,7 +176,7 @@ export const ko = {
   'sketch.clear': '초안 지우기',
   'sketch.applyRevised': '초안에 반영',
   'sketch.coachThinking': '코치가 보는 중…',
-  'sketch.askPlaceholder': '코치에게 물어보기 · 아무 언어로나',
+  'sketch.askPlaceholder': '예: 친구한테 말할 때도 이렇게 해?',
   'sketch.ask': '묻기',
   'sketch.sendThis': '이걸로 보내기',
 

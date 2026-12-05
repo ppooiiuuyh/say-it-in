@@ -152,6 +152,7 @@ export const ja: Messages = {
   'sketch.qPolish': 'ブラッシュアップして',
   'sketch.micStart': '声で入力',
   'sketch.micStop': '聞き取りを止める',
+  'sketch.micLang': '音声認識の言語：{lang}',
   'sketch.micSwitch': '聞き取る言語を切り替え',
   'sketch.micDenied': 'マイクが許可されていません。端末の設定でマイクを許可してください。',
   'sketch.micFailed': 'うまく聞き取れませんでした。もう一度話してみますか？',
@@ -164,7 +165,7 @@ export const ja: Messages = {
   'sketch.clear': '下書きを消す',
   'sketch.applyRevised': '下書きに反映',
   'sketch.coachThinking': 'コーチが確認中…',
-  'sketch.askPlaceholder': 'コーチに質問（何語でもOK）',
+  'sketch.askPlaceholder': '例：友だちにもこう言っていい？',
   'sketch.ask': '質問',
   'sketch.sendThis': 'これで送る',
 

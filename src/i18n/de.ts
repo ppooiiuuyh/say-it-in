@@ -156,6 +156,7 @@ export const de: Messages = {
   'sketch.qPolish': 'Feil daran',
   'sketch.micStart': 'Sprechen',
   'sketch.micStop': 'Stopp',
+  'sketch.micLang': 'Spracheingabe: {lang}',
   'sketch.micSwitch': 'Sprache zum Zuhören wechseln',
   'sketch.micDenied': 'Kein Zugriff aufs Mikrofon. Erlaube es in den Handy-Einstellungen.',
   'sketch.micFailed': 'Das habe ich nicht verstanden. Noch einmal?',
@@ -168,7 +169,7 @@ export const de: Messages = {
   'sketch.clear': 'Entwurf löschen',
   'sketch.applyRevised': 'In Entwurf übernehmen',
   'sketch.coachThinking': 'Der Coach schaut drüber…',
-  'sketch.askPlaceholder': 'Frag den Coach – in jeder Sprache',
+  'sketch.askPlaceholder': 'z. B.: Sag ich das auch zu Freunden so?',
   'sketch.ask': 'Fragen',
   'sketch.sendThis': 'So senden',
 

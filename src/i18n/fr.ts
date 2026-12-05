@@ -157,6 +157,7 @@ export const fr: Messages = {
   'sketch.qPolish': 'Peaufine-le',
   'sketch.micStart': 'Parler',
   'sketch.micStop': 'Arrêter',
+  'sketch.micLang': 'Langue de la voix : {lang}',
   'sketch.micSwitch': 'Changer la langue d’écoute',
   'sketch.micDenied': 'Le micro n’est pas autorisé. Autorisez-le dans les réglages du téléphone.',
   'sketch.micFailed': 'Je n’ai pas bien compris. On réessaie ?',
@@ -169,7 +170,7 @@ export const fr: Messages = {
   'sketch.clear': 'Effacer le brouillon',
   'sketch.applyRevised': 'Reprendre dans le brouillon',
   'sketch.coachThinking': 'Le coach regarde…',
-  'sketch.askPlaceholder': 'Demandez au coach, dans n’importe quelle langue',
+  'sketch.askPlaceholder': 'Ex. : Je le dirais aussi à un ami ?',
   'sketch.ask': 'Demander',
   'sketch.sendThis': 'Envoyer tel quel',
 

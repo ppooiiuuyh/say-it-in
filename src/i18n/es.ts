@@ -158,6 +158,7 @@ export const es: Messages = {
   'sketch.qPolish': 'Puléalo',
   'sketch.micStart': 'Hablar',
   'sketch.micStop': 'Parar',
+  'sketch.micLang': 'Idioma de voz: {lang}',
   'sketch.micSwitch': 'Cambiar idioma de escucha',
   'sketch.micDenied': 'El micrófono no tiene permiso. Actívalo en los ajustes del móvil.',
   'sketch.micFailed': 'No te he entendido bien. ¿Lo intentas otra vez?',
@@ -170,7 +171,7 @@ export const es: Messages = {
   'sketch.clear': 'Borrar borrador',
   'sketch.applyRevised': 'Usar en el borrador',
   'sketch.coachThinking': 'El coach lo está mirando…',
-  'sketch.askPlaceholder': 'Pregúntale al coach, en cualquier idioma',
+  'sketch.askPlaceholder': 'Ej.: ¿Esto también se lo diría a un amigo?',
   'sketch.ask': 'Preguntar',
   'sketch.sendThis': 'Enviar así',
 
