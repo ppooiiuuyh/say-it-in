@@ -18,6 +18,7 @@ import { SketchPanel } from './SketchPanel'
 import { ExplainContext } from '../lib/explainContext'
 import { Explain, ExplainPanel } from './Explain'
 import { SpeakButton } from './SpeakButton'
+import { AccountBadge } from './AccountBadge'
 
 type Props = {
   settings: Settings
@@ -29,6 +30,7 @@ type Props = {
   onHome: () => void
   onOpenSettings: () => void
   onOpenNotebook: () => void
+  onOpenPlans: () => void
   /** 채팅 화면에서 바꾼 설정(자동 피드백 등)을 저장 */
   onSettingsChange: (settings: Settings) => void
 }
@@ -43,6 +45,7 @@ export function ChatScreen({
   onHome,
   onOpenSettings,
   onOpenNotebook,
+  onOpenPlans,
   onSettingsChange,
 }: Props) {
   // 기록에서 열었거나, 설정 화면 등에 다녀왔으면 저장된 대화를 이어 쓴다
@@ -188,7 +191,8 @@ export function ChatScreen({
                 ‹
               </button>
               <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{session.situation}</h1>
-              <div className="flex shrink-0 gap-3 text-sm text-slate-500">
+              <div className="flex shrink-0 items-center gap-3 text-sm text-slate-500">
+                <AccountBadge onUpgrade={onOpenPlans} onAccount={onOpenSettings} compact />
                 <button onClick={onOpenNotebook} className="hover:text-slate-900">
                   노트
                 </button>

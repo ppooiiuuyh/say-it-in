@@ -41,19 +41,37 @@ function ensureSession() {
   return signingIn
 }
 
+/** 서버가 한도 오류와 함께 보내는 정보 */
+export type LimitInfo = { error: string; kind?: string; limit?: number; resetAt?: string }
+
+/** 한국 시간 "내일 0시" 같은 초기화 시각 문구 */
+export function resetText(resetAt?: string) {
+  if (!resetAt) return '내일'
+  const d = new Date(resetAt)
+  return d.toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', timeZone: 'Asia/Seoul' })
+}
+
 export class AiError extends Error {
   code: string
-  constructor(code: string) {
+  info: LimitInfo
+  constructor(info: LimitInfo) {
+    const code = info.error
     super(
       {
-        daily_limit: '오늘 사용할 수 있는 양을 다 썼어요. 내일 다시 이용해 주세요.',
+        free_limit: `오늘 무료 메시지 ${info.limit ?? ''}개를 다 썼어요. ${resetText(info.resetAt)}에 다시 채워져요.`,
+        sketch_limit: `이 대화에서 쓸 수 있는 스케치 ${info.limit ?? ''}회를 다 썼어요. 새 대화에서 다시 쓸 수 있어요.`,
+        daily_limit: `오늘 사용할 수 있는 양을 다 썼어요. ${resetText(info.resetAt)}에 다시 이용해 주세요.`,
         unauthorized: '로그인이 풀렸어요. 앱을 다시 열어 주세요.',
         upstream: 'AI 서버가 잠시 응답하지 않아요. 잠시 뒤에 다시 시도해 주세요.',
       }[code] ?? `요청을 처리하지 못했어요 (${code})`,
     )
     this.code = code
+    this.info = info
   }
 }
+
+/** 무료 한도에 닿으면 앱 전체에 알린다 (App이 안내 창을 띄운다) */
+export const LIMIT_EVENT = 'say-it-in:free-limit'
 
 // 지금 열려 있는 대화 id. AI 호출 기록과 이벤트를 대화 단위로 묶는 데 쓴다
 let currentSessionId: string | null = null
@@ -111,17 +129,35 @@ export async function callAi(request: AiRequest, model: string): Promise<string>
     body: { request, model, sessionId: currentSessionId, device },
   })
   if (error) {
-    // FunctionsHttpError면 서버가 보낸 { error } 코드를 꺼낸다
+    // FunctionsHttpError면 서버가 보낸 { error, ... }를 꺼낸다
     const ctx = (error as { context?: Response }).context
-    const code = ctx
+    const info: LimitInfo = ctx
       ? await ctx.json().then(
-          (b: { error?: string }) => b.error ?? 'unknown',
-          () => 'unknown',
+          (b: LimitInfo) => ({ ...b, error: b.error ?? 'unknown' }),
+          () => ({ error: 'unknown' }),
         )
-      : 'network'
-    throw new AiError(code)
+      : { error: 'network' }
+    if (info.error === 'free_limit') window.dispatchEvent(new CustomEvent(LIMIT_EVENT, { detail: info }))
+    throw new AiError(info)
   }
   return data?.text ?? ''
+}
+
+export type Limits = {
+  plan: 'free' | 'pro'
+  freeDailyMessages: number
+  sketchPerChat: number
+  messagesUsed: number
+  resetAt: string
+}
+
+/** 오늘 무료 한도와 사용량 (서버 모드가 아니면 null) */
+export async function fetchLimits(): Promise<Limits | null> {
+  if (!serverMode) return null
+  const [, device] = await Promise.all([ensureSession(), getDevice()])
+  const { data, error } = await supabase().functions.invoke<Limits>('ai', { body: { action: 'limits', device } })
+  if (error) throw error
+  return data
 }
 
 // ── 계정 (구글 로그인) ──
@@ -133,7 +169,7 @@ export async function callAi(request: AiRequest, model: string): Promise<string>
 const APP_CALLBACK = 'com.sayitin.app://auth-callback'
 const redirectTo = () => (native ? APP_CALLBACK : window.location.origin + window.location.pathname)
 
-export type Account = { email: string | null; name: string | null; anonymous: boolean } | null
+export type Account = { email: string | null; name: string | null; anonymous: boolean; subscribed: boolean } | null
 
 function toAccount(user: User | null | undefined): Account {
   if (!user) return null
@@ -142,7 +178,22 @@ function toAccount(user: User | null | undefined): Account {
     email: user.email ?? null,
     name: (meta.full_name as string) ?? (meta.name as string) ?? null,
     anonymous: !!user.is_anonymous,
+    subscribed: false,
   }
+}
+
+/** 구독 중인지 (subscriptions 행이 active이고 기간이 남았는지). 게스트는 구독이 없다 */
+async function isSubscribed(user: User | null | undefined) {
+  if (!user || user.is_anonymous) return false
+  const { data } = await supabase().from('subscriptions').select('status, current_period_end').maybeSingle()
+  return (
+    !!data && data.status === 'active' && (!data.current_period_end || new Date(data.current_period_end) > new Date())
+  )
+}
+
+async function loadAccount(user: User | null | undefined): Promise<Account> {
+  const account = toAccount(user)
+  return account && { ...account, subscribed: await isSubscribed(user).catch(() => false) }
 }
 
 /** 지금 계정 상태를 구독한다 (서버 모드가 아니면 항상 null) */
@@ -152,9 +203,13 @@ export function useAccount(): Account {
     if (!serverMode) return
     ensureSession()
       .then(() => supabase().auth.getUser())
-      .then(({ data }) => setAccount(toAccount(data.user)))
+      .then(({ data }) => loadAccount(data.user))
+      .then(setAccount)
       .catch(() => {})
-    const { data } = supabase().auth.onAuthStateChange((_event, session) => setAccount(toAccount(session?.user)))
+    const { data } = supabase().auth.onAuthStateChange((_event, session) => {
+      // 콜백 안에서 supabase를 바로 부르면 잠금이 걸릴 수 있어 다음 틱으로 미룬다
+      setTimeout(() => loadAccount(session?.user).then(setAccount), 0)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
   return account

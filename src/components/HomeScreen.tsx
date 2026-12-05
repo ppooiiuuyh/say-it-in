@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { keyUsable, type KeyStatus } from '../lib/apiKey'
 import { averageScore, deleteSession, listSessions, type SavedSession } from '../lib/history'
-import { FREE_HISTORY_LIMIT, historyLimit } from '../lib/plan'
+import { FREE_HISTORY_LIMIT, historyLimit, usePlan } from '../lib/plan'
+import { AccountBadge } from './AccountBadge'
 
 type Props = {
   /** 키가 없거나 거절되면 새 대화를 막고 설정을 강조한다 */
@@ -10,6 +11,8 @@ type Props = {
   onResume: (saved: SavedSession) => void
   onOpenNotebook: () => void
   onOpenSettings: () => void
+  /** 플랜(구독) 화면 */
+  onOpenPlans: () => void
 }
 
 function relativeTime(ms: number) {
@@ -24,12 +27,13 @@ function relativeTime(ms: number) {
 }
 
 /** 홈: 노트·설정, 최근 대화 기록, 하단 새 대화 시작 */
-export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, onOpenSettings }: Props) {
+export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, onOpenSettings, onOpenPlans }: Props) {
   // 홈을 열 때 한 번 읽는다 (채팅에서 돌아오면 화면이 새로 그려진다)
   const [sessions, setSessions] = useState(listSessions)
+  const plan = usePlan()
   const all = sessions.filter((s) => s.messages.length > 0)
   // 무료는 최근 대화 몇 개만 보여 주고 이어 할 수 있다
-  const recent = all.slice(0, historyLimit())
+  const recent = all.slice(0, historyLimit(plan))
   const hidden = all.length - recent.length
 
   const canStart = keyUsable(keyStatus)
@@ -43,7 +47,9 @@ export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, 
 
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col bg-white shadow-sm">
-      <header className="flex justify-end gap-4 px-5 pt-4 pb-2 text-sm text-slate-500">
+      <header className="flex items-center justify-end gap-4 px-5 pt-4 pb-2 text-sm text-slate-500">
+        <span className="mr-auto" />
+        <AccountBadge onUpgrade={onOpenPlans} onAccount={onOpenSettings} />
         <button onClick={onOpenNotebook} className="hover:text-slate-900">
           노트
         </button>
@@ -109,10 +115,13 @@ export function HomeScreen({ keyStatus, onNewSession, onResume, onOpenNotebook, 
               })}
             </ul>
             {hidden > 0 && (
-              <p className="mt-3 text-center text-xs text-slate-400">
+              <button
+                onClick={onOpenPlans}
+                className="mt-3 block w-full text-center text-xs text-slate-400 hover:text-brand-700"
+              >
                 무료 이용 중에는 최근 대화 {FREE_HISTORY_LIMIT}개까지만 볼 수 있어요. 이전 대화 {hidden}개는 구독하면
-                다시 볼 수 있어요.
-              </p>
+                다시 볼 수 있어요 ›
+              </button>
             )}
           </section>
         )}

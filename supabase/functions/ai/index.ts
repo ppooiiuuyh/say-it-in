@@ -22,6 +22,21 @@ const DAILY_LIMIT = Number(Deno.env.get('AI_DAILY_LIMIT') ?? '500')
  * (기기 해시는 앱이 보내는 값이라 위조할 수 있다. 막으려면 Play Integrity 검증을 붙인다: docs/device-id.md)
  */
 const WEB_GUEST_DAILY_LIMIT = Number(Deno.env.get('AI_WEB_GUEST_DAILY_LIMIT') ?? '30')
+/**
+ * 무료 요금제 한도 (구독자는 공정 사용 상한만 적용). 숫자는 아직 확정 전이라 비밀값으로 바꾼다.
+ * - 하루 메시지: 사용자가 보낸 대화 메시지 수(상대 답장 요청 중 사용자 입력이 있는 것). 첫 인사·후보·설명 등은 안 셈
+ * - 스케치: 대화(채팅) 하나당 횟수. 구독자에게도 적용한다(사용자 결정: 채팅당 제한은 괜찮음)
+ */
+const FREE_DAILY_MESSAGES = Number(Deno.env.get('FREE_DAILY_MESSAGES') ?? '20')
+const SKETCH_PER_CHAT = Number(Deno.env.get('SKETCH_PER_CHAT') ?? '30')
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000
+
+/** 한국 시간 기준 오늘 0시와 내일 0시 (하루 한도는 한국 자정에 초기화) */
+function kstDay() {
+  const now = Date.now()
+  const start = Math.floor((now + KST_OFFSET_MS) / 86_400_000) * 86_400_000 - KST_OFFSET_MS
+  return { since: new Date(start).toISOString(), resetAt: new Date(start + 86_400_000).toISOString() }
+}
 /** 요청 본문 최대 크기와, 프롬프트에 넣을 최근 대화 수 */
 const MAX_BODY_BYTES = 64_000
 const MAX_TURNS = 40
@@ -37,6 +52,57 @@ function json(status: number, body: unknown) {
 }
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+
+function deviceHashOf(body: { device?: { hash?: unknown } }) {
+  const hash = body.device?.hash
+  return typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash) ? hash : null
+}
+
+/** 오늘 보낸 메시지 수 (무료 한도용). 게스트는 기기 기준 */
+async function messagesToday(userId: string, deviceHash: string | null, guest: boolean, since: string) {
+  let q = admin
+    .from('ai_usage')
+    .select('id', { count: 'exact', head: true })
+    .eq('ok', true)
+    .eq('task', 'partner')
+    .not('input', 'is', null)
+    .gte('created_at', since)
+  q = guest && deviceHash ? q.eq('device_hash', deviceHash) : q.eq('user_id', userId)
+  const { count, error } = await q
+  if (error) console.error('message count failed', error)
+  return error ? 0 : (count ?? 0)
+}
+
+async function limitsFor(user: { id: string; is_anonymous?: boolean }, deviceHash: string | null) {
+  const guest = !!user.is_anonymous
+  const { since, resetAt } = kstDay()
+  const subscribed = !guest && (await hasActiveSubscription(user.id))
+  return {
+    plan: subscribed ? 'pro' : 'free',
+    freeDailyMessages: FREE_DAILY_MESSAGES,
+    sketchPerChat: SKETCH_PER_CHAT,
+    messagesUsed: await messagesToday(user.id, deviceHash, guest, since),
+    resetAt,
+  }
+}
+
+/** 결제가 붙으면 subscriptions에 행이 생긴다. 지금은 아무도 없어 모두 무료 */
+async function hasActiveSubscription(userId: string) {
+  const { data, error } = await admin
+    .from('subscriptions')
+    .select('status, current_period_end')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) {
+    console.error('subscription check failed', error)
+    return false
+  }
+  return (
+    !!data &&
+    data.status === 'active' &&
+    (!data.current_period_end || data.current_period_end > new Date().toISOString())
+  )
+}
 
 /** 대화 기록은 최근 것만 남긴다 (긴 대화의 원가 증가 방지) */
 function trim(req: AiRequest): AiRequest {
@@ -119,30 +185,58 @@ Deno.serve(async (request) => {
   } catch {
     return json(400, { error: 'bad_json' })
   }
+  // 한도 조회 (구독 페이지·남은 횟수 표시용). AI는 부르지 않는다
+  if ((body as { action?: string }).action === 'limits') return json(200, await limitsFor(user, deviceHashOf(body)))
   if (!valid(body.request)) return json(400, { error: 'bad_request' })
   const req = trim(body.request)
   const model = body.model && ALLOWED_MODELS.includes(body.model) ? body.model : ALLOWED_MODELS[0]
   const sessionId = typeof body.sessionId === 'string' ? body.sessionId.slice(0, 64) : null
   const platform = typeof body.device?.platform === 'string' ? body.device.platform.slice(0, 16) : null
-  const deviceHash =
-    typeof body.device?.hash === 'string' && /^[0-9a-f]{64}$/.test(body.device.hash) ? body.device.hash : null
+  const deviceHash = deviceHashOf(body)
 
-  // 2) 하루 사용량 상한
-  //    로그인 사용자: 계정 기준 · 앱 게스트: 기기 기준(재설치 우회 방지) · 웹 게스트: 계정 기준, 낮은 한도
+  // 2) 한도 확인
+  //    누구를 세나: 로그인 사용자는 계정, 앱 게스트는 기기(재설치 우회 방지), 웹 게스트는 계정(낮은 상한)
   const guest = !!user.is_anonymous
   const byDevice = guest && !!deviceHash
-  const limit = guest && !deviceHash ? WEB_GUEST_DAILY_LIMIT : DAILY_LIMIT
-  const since = new Date()
-  since.setUTCHours(0, 0, 0, 0)
-  let usage = admin
-    .from('ai_usage')
-    .select('id', { count: 'exact', head: true })
-    .eq('ok', true)
-    .gte('created_at', since.toISOString())
-  usage = byDevice ? usage.eq('device_hash', deviceHash) : usage.eq('user_id', user.id)
-  const { count, error: countError } = await usage
-  if (countError) console.error('usage count failed', countError)
-  else if ((count ?? 0) >= limit) return json(429, { error: 'daily_limit' })
+  const { since, resetAt } = kstDay()
+  const todays = () => {
+    const q = admin
+      .from('ai_usage')
+      .select('id', { count: 'exact', head: true })
+      .eq('ok', true)
+      .gte('created_at', since)
+    return byDevice ? q.eq('device_hash', deviceHash) : q.eq('user_id', user.id)
+  }
+  const countOf = async (q: ReturnType<typeof todays>) => {
+    const { count, error } = await q
+    if (error) console.error('usage count failed', error)
+    return error ? 0 : (count ?? 0)
+  }
+
+  // 2-1) 공정 사용 상한 (모든 사용자, 호출 수 기준)
+  const fairLimit = guest && !deviceHash ? WEB_GUEST_DAILY_LIMIT : DAILY_LIMIT
+  if ((await countOf(todays())) >= fairLimit) return json(429, { error: 'daily_limit', resetAt })
+
+  // 2-2) 무료 요금제: 하루 메시지 수 (구독자는 건너뜀). 게스트는 구독이 없다
+  const subscribed = !guest && (await hasActiveSubscription(user.id))
+  const newMessage = req.task === 'partner' && !!newInput(req)
+  if (!subscribed && newMessage) {
+    const used = await messagesToday(user.id, deviceHash, guest, since)
+    if (used >= FREE_DAILY_MESSAGES)
+      return json(402, { error: 'free_limit', kind: 'messages', limit: FREE_DAILY_MESSAGES, resetAt })
+  }
+
+  // 2-3) 스케치: 채팅당 횟수 (모든 사용자)
+  if (req.task === 'sketch' && sessionId) {
+    const { count } = await admin
+      .from('ai_usage')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('session_id', sessionId)
+      .eq('task', 'sketch')
+      .eq('ok', true)
+    if ((count ?? 0) >= SKETCH_PER_CHAT) return json(429, { error: 'sketch_limit', limit: SKETCH_PER_CHAT })
+  }
 
   // 3) OpenAI 호출
   const { instructions, input } = buildPrompt(req)

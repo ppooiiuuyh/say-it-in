@@ -2,16 +2,18 @@ import { useEffect, useState } from 'react'
 import { BriefingScreen } from './components/BriefingScreen'
 import { ChatScreen } from './components/ChatScreen'
 import { HomeScreen } from './components/HomeScreen'
+import { LimitModal } from './components/LimitModal'
 import { NewSessionScreen } from './components/NewSessionScreen'
 import { NotebookScreen } from './components/NotebookScreen'
+import { PlansScreen } from './components/PlansScreen'
 import { SettingsPanel } from './components/SettingsPanel'
 import { useKeyStatus } from './lib/apiKey'
-import { serverMode, setCurrentSession, track } from './lib/backend'
+import { LIMIT_EVENT, serverMode, setCurrentSession, track, type LimitInfo } from './lib/backend'
 import { newSessionId, type SavedSession } from './lib/history'
 import type { Session } from './lib/session'
 import { loadSettings, saveSettings, type Settings } from './lib/settings'
 
-type Screen = 'home' | 'notebook' | 'settings' | 'new' | 'briefing' | 'chat'
+type Screen = 'home' | 'notebook' | 'settings' | 'plans' | 'new' | 'briefing' | 'chat'
 
 export default function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings)
@@ -31,12 +33,23 @@ export default function App() {
   useEffect(() => setCurrentSession(inSession ? sessionId : null), [inSession, sessionId])
   useEffect(() => track('screen_view', { screen }), [screen])
 
+  // 무료 한도에 닿으면 안내 창 → 구독 화면
+  const [limitInfo, setLimitInfo] = useState<LimitInfo | null>(null)
+  useEffect(() => {
+    const onLimit = (e: Event) => {
+      setLimitInfo((e as CustomEvent<LimitInfo>).detail)
+      track('free_limit_hit', { kind: (e as CustomEvent<LimitInfo>).detail.kind })
+    }
+    window.addEventListener(LIMIT_EVENT, onLimit)
+    return () => window.removeEventListener(LIMIT_EVENT, onLimit)
+  }, [])
+
   const updateSettings = (next: Settings) => {
     saveSettings(next)
     setSettings(next)
   }
   const goHome = () => setScreen('home')
-  const open = (target: 'notebook' | 'settings', from: 'home' | 'chat') => {
+  const open = (target: 'notebook' | 'settings' | 'plans', from: 'home' | 'chat') => {
     setReturnTo(from)
     setScreen(target)
   }
@@ -51,81 +64,104 @@ export default function App() {
     track('session_resume', { turns: s.messages.length })
   }
 
-  if (screen === 'new') {
-    return (
-      <NewSessionScreen
-        settings={settings}
-        initial={session?.situation}
-        onBack={() => goHome()}
-        onNext={(situation) => {
-          // 톤·어휘는 브리핑에서 AI가 장면과 함께 고른다
-          setSession({ situation, tone: 'friendly', vocabLevel: 'everyday' })
-          // 브리핑부터 새 대화로 기록되도록 id를 여기서 만든다
-          setSessionId(newSessionId())
-          setSaved(undefined)
-          setScreen('briefing')
-        }}
-      />
-    )
-  }
+  const goPlans = (from: 'home' | 'chat') => open('plans', from)
 
-  if (screen === 'briefing' && session) {
-    return (
-      <BriefingScreen
-        settings={settings}
-        session={session}
-        onBack={() => setScreen('new')}
-        onStart={(next) => {
-          setSession(next)
-          setScreen('chat')
-          track('session_start', { situation: next.situation, tone: next.tone, vocabLevel: next.vocabLevel })
-        }}
-      />
-    )
-  }
+  const content = (() => {
+    if (screen === 'new') {
+      return (
+        <NewSessionScreen
+          settings={settings}
+          initial={session?.situation}
+          onBack={() => goHome()}
+          onNext={(situation) => {
+            // 톤·어휘는 브리핑에서 AI가 장면과 함께 고른다
+            setSession({ situation, tone: 'friendly', vocabLevel: 'everyday' })
+            // 브리핑부터 새 대화로 기록되도록 id를 여기서 만든다
+            setSessionId(newSessionId())
+            setSaved(undefined)
+            setScreen('briefing')
+          }}
+        />
+      )
+    }
 
-  if (screen === 'chat' && session) {
-    return (
-      <ChatScreen
-        // 다른 기록을 열거나 새 대화를 시작하면 채팅 상태를 새로
-        key={sessionId}
-        settings={settings}
-        session={session}
-        sessionId={sessionId}
-        saved={saved}
-        onHome={() => goHome()}
-        onOpenSettings={() => open('settings', 'chat')}
-        onOpenNotebook={() => open('notebook', 'chat')}
-        onSettingsChange={updateSettings}
-      />
-    )
-  }
+    if (screen === 'briefing' && session) {
+      return (
+        <BriefingScreen
+          settings={settings}
+          session={session}
+          onBack={() => setScreen('new')}
+          onStart={(next) => {
+            setSession(next)
+            setScreen('chat')
+            track('session_start', { situation: next.situation, tone: next.tone, vocabLevel: next.vocabLevel })
+          }}
+        />
+      )
+    }
 
-  if (screen === 'notebook') return <NotebookScreen settings={settings} onBack={back} backLabel={backLabel} />
-  if (screen === 'settings') {
+    if (screen === 'chat' && session) {
+      return (
+        <ChatScreen
+          // 다른 기록을 열거나 새 대화를 시작하면 채팅 상태를 새로
+          key={sessionId}
+          settings={settings}
+          session={session}
+          sessionId={sessionId}
+          saved={saved}
+          onHome={() => goHome()}
+          onOpenSettings={() => open('settings', 'chat')}
+          onOpenNotebook={() => open('notebook', 'chat')}
+          onOpenPlans={() => goPlans('chat')}
+          onSettingsChange={updateSettings}
+        />
+      )
+    }
+
+    if (screen === 'plans') return <PlansScreen onBack={back} backLabel={backLabel} />
+    if (screen === 'notebook') return <NotebookScreen settings={settings} onBack={back} backLabel={backLabel} />
+    if (screen === 'settings') {
+      return (
+        <SettingsPanel
+          settings={settings}
+          onCancel={back}
+          backLabel={backLabel}
+          onSave={(next) => {
+            updateSettings(next)
+            back()
+          }}
+        />
+      )
+    }
+
     return (
-      <SettingsPanel
-        settings={settings}
-        onCancel={back}
-        backLabel={backLabel}
-        onSave={(next) => {
-          updateSettings(next)
-          back()
+      <HomeScreen
+        keyStatus={keyStatus}
+        onNewSession={() => {
+          setSession(null)
+          setScreen('new')
         }}
+        onResume={resume}
+        onOpenNotebook={() => open('notebook', 'home')}
+        onOpenPlans={() => goPlans('home')}
+        onOpenSettings={() => open('settings', 'home')}
       />
     )
-  }
+  })()
 
   return (
-    <HomeScreen
-      keyStatus={keyStatus}
-      onNewSession={() => {
-        setSession(null)
-        setScreen('new')
-      }}
-      onResume={resume}
-      onOpenNotebook={() => open('notebook', 'home')}
-      onOpenSettings={() => open('settings', 'home')}
-    />
+    <>
+      {content}
+      {limitInfo && (
+        <LimitModal
+          info={limitInfo}
+          onClose={() => setLimitInfo(null)}
+          onUpgrade={() => {
+            setLimitInfo(null)
+            goPlans(screen === 'chat' ? 'chat' : 'home')
+          }}
+        />
+      )}
+    </>
   )
 }
