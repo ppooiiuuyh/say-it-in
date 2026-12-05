@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BriefingScreen } from './components/BriefingScreen'
 import { ChatScreen } from './components/ChatScreen'
 import { HomeScreen } from './components/HomeScreen'
@@ -6,7 +6,7 @@ import { NewSessionScreen } from './components/NewSessionScreen'
 import { NotebookScreen } from './components/NotebookScreen'
 import { SettingsPanel } from './components/SettingsPanel'
 import { useKeyStatus } from './lib/apiKey'
-import { serverMode } from './lib/backend'
+import { serverMode, setCurrentSession, track } from './lib/backend'
 import { newSessionId, type SavedSession } from './lib/history'
 import type { Session } from './lib/session'
 import { loadSettings, saveSettings, type Settings } from './lib/settings'
@@ -26,6 +26,11 @@ export default function App() {
   const byokStatus = useKeyStatus(serverMode ? '' : settings.apiKey)
   const keyStatus = serverMode ? 'valid' : byokStatus
 
+  // 브리핑·채팅 중에는 AI 호출과 이벤트를 이 대화 id로 묶는다
+  const inSession = screen === 'briefing' || screen === 'chat'
+  useEffect(() => setCurrentSession(inSession ? sessionId : null), [inSession, sessionId])
+  useEffect(() => track('screen_view', { screen }), [screen])
+
   const updateSettings = (next: Settings) => {
     saveSettings(next)
     setSettings(next)
@@ -43,6 +48,7 @@ export default function App() {
     setSessionId(s.id)
     setSaved(s)
     setScreen('chat')
+    track('session_resume', { turns: s.messages.length })
   }
 
   if (screen === 'new') {
@@ -54,6 +60,9 @@ export default function App() {
         onNext={(situation) => {
           // 톤·어휘는 브리핑에서 AI가 장면과 함께 고른다
           setSession({ situation, tone: 'friendly', vocabLevel: 'everyday' })
+          // 브리핑부터 새 대화로 기록되도록 id를 여기서 만든다
+          setSessionId(newSessionId())
+          setSaved(undefined)
           setScreen('briefing')
         }}
       />
@@ -68,9 +77,8 @@ export default function App() {
         onBack={() => setScreen('new')}
         onStart={(next) => {
           setSession(next)
-          setSessionId(newSessionId())
-          setSaved(undefined)
           setScreen('chat')
+          track('session_start', { situation: next.situation, tone: next.tone, vocabLevel: next.vocabLevel })
         }}
       />
     )

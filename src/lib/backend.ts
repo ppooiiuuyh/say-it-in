@@ -44,10 +44,37 @@ export class AiError extends Error {
   }
 }
 
+// 지금 열려 있는 대화 id. AI 호출 기록과 이벤트를 대화 단위로 묶는 데 쓴다
+let currentSessionId: string | null = null
+export function setCurrentSession(id: string | null) {
+  currentSessionId = id
+}
+
+/**
+ * 행동 이벤트 기록 (화면 이동, 대화 시작 등). 서버 모드에서만 보내고, 실패해도 앱 동작에는 영향이 없다.
+ * props에는 짧은 값만 넣는다 (서버에서 4KB 제한).
+ */
+export function track(type: string, props: Record<string, unknown> = {}) {
+  if (!serverMode) return
+  ensureSession()
+    .then(() => supabase().from('events').insert({ type, props, session_id: currentSessionId }))
+    .then(({ error }) => error && console.warn('track failed', error.message))
+    .catch(() => {})
+}
+
+/** 서버에 남은 내 대화 내용과 이벤트를 지운다 */
+export async function deleteMyData() {
+  await ensureSession()
+  const { error } = await supabase().rpc('delete_my_data')
+  if (error) throw error
+}
+
 /** Edge Function에 AI 요청을 보내고 모델 응답 텍스트(JSON 문자열)를 받는다 */
 export async function callAi(request: AiRequest, model: string): Promise<string> {
   await ensureSession()
-  const { data, error } = await supabase().functions.invoke<{ text: string }>('ai', { body: { request, model } })
+  const { data, error } = await supabase().functions.invoke<{ text: string }>('ai', {
+    body: { request, model, sessionId: currentSessionId },
+  })
   if (error) {
     // FunctionsHttpError면 서버가 보낸 { error } 코드를 꺼낸다
     const ctx = (error as { context?: Response }).context

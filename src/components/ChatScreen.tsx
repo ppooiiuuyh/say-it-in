@@ -10,6 +10,7 @@ import {
 import { toneLabel, vocabLabel, type Session } from '../lib/session'
 import type { Settings } from '../lib/settings'
 import { getSession, saveSession, type SavedSession } from '../lib/history'
+import { track } from '../lib/backend'
 import { looksNative } from '../lib/language'
 import { accentsFor, resolveAccent } from '../lib/languages'
 import { speak, speechStyle, stopSpeaking } from '../lib/speech'
@@ -33,7 +34,6 @@ type Props = {
 }
 
 type Suggestion = { text: string; sub: string }
-
 
 export function ChatScreen({
   settings,
@@ -155,6 +155,7 @@ export function ChatScreen({
       const index = history.length - 1
       setMessages(history)
       setInput('')
+      track('message_sent', { turn: index, length: text.length, native: looksNative(text, settings.nativeLanguage) })
       setSuggestions([])
       if (settings.autoFeedback) requestFeedback(index, messages, text)
       const reply = await partnerReply(settings, session, history)

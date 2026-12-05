@@ -53,6 +53,31 @@ function valid(req: unknown): req is AiRequest {
   )
 }
 
+/** 이번 호출에서 새로 들어온 사용자 입력만 (앞 대화 전체는 매번 다시 오므로 저장하지 않는다) */
+function newInput(req: AiRequest): string | null {
+  const lastUser = (list: { role: string; content: string }[]) => {
+    const last = list.at(-1)
+    return last?.role === 'user' ? last.content : null
+  }
+  switch (req.task) {
+    case 'partner':
+      // 첫 인사면 입력이 없다. 장면 정보는 brief 기록에 있다
+      return lastUser(req.history)
+    case 'brief':
+      return lastUser(req.thread) ?? (req.reroll ? '(reroll)' : `(situation) ${req.session.situation}`)
+    case 'sketch':
+      return JSON.stringify({ draft: req.draft, question: lastUser(req.thread) })
+    case 'fromNative':
+      return req.sentence
+    case 'evaluate':
+      return req.reply
+    case 'explain':
+      return req.text
+    case 'suggest':
+      return null
+  }
+}
+
 type OpenAIResponse = {
   output?: { type: string; content?: { type: string; text?: string }[] }[]
   usage?: { input_tokens?: number; output_tokens?: number; output_tokens_details?: { reasoning_tokens?: number } }
@@ -82,7 +107,7 @@ Deno.serve(async (request) => {
   // 요청 읽기
   const raw = await request.text()
   if (raw.length > MAX_BODY_BYTES) return json(413, { error: 'too_large' })
-  let body: { request?: unknown; model?: string }
+  let body: { request?: unknown; model?: string; sessionId?: unknown }
   try {
     body = JSON.parse(raw)
   } catch {
@@ -91,6 +116,7 @@ Deno.serve(async (request) => {
   if (!valid(body.request)) return json(400, { error: 'bad_request' })
   const req = trim(body.request)
   const model = body.model && ALLOWED_MODELS.includes(body.model) ? body.model : ALLOWED_MODELS[0]
+  const sessionId = typeof body.sessionId === 'string' ? body.sessionId.slice(0, 64) : null
 
   // 2) 하루 사용량 상한
   const since = new Date()
@@ -99,6 +125,7 @@ Deno.serve(async (request) => {
     .from('ai_usage')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', user.id)
+    .eq('ok', true)
     .gte('created_at', since.toISOString())
   if (countError) console.error('usage count failed', countError)
   else if ((count ?? 0) >= DAILY_LIMIT) return json(429, { error: 'daily_limit' })
@@ -112,24 +139,35 @@ Deno.serve(async (request) => {
     // 회화 답장·피드백은 깊은 추론이 필요 없다. low가 빠르고 추론 토큰 비용이 크게 준다
     body: JSON.stringify({ model, instructions, input, reasoning: { effort: 'low' } }),
   })
+  // 4) 기록 (실패한 호출도 남긴다. 기록이 실패해도 응답은 돌려준다)
+  const log = async (fields: Record<string, unknown>) => {
+    const { error } = await admin.from('ai_usage').insert({
+      user_id: user.id,
+      session_id: sessionId,
+      task: req.task,
+      model,
+      input: newInput(req),
+      latency_ms: Date.now() - started,
+      ...fields,
+    })
+    if (error) console.error('usage log failed', error)
+  }
+
   if (!ai.ok) {
-    console.error('openai error', ai.status, await ai.text())
+    const detail = await ai.text()
+    console.error('openai error', ai.status, detail)
+    await log({ ok: false, error: `openai ${ai.status}: ${detail.slice(0, 500)}` })
     return json(502, { error: 'upstream', status: ai.status })
   }
   const result = (await ai.json()) as OpenAIResponse
-
-  // 4) 사용량 기록 (실패해도 응답은 돌려준다)
-  const { error: logError } = await admin.from('ai_usage').insert({
-    user_id: user.id,
-    task: req.task,
-    model,
+  const text = outputText(result)
+  await log({
+    output: text,
     input_tokens: result.usage?.input_tokens ?? 0,
     output_tokens: result.usage?.output_tokens ?? 0,
     reasoning_tokens: result.usage?.output_tokens_details?.reasoning_tokens ?? 0,
-    latency_ms: Date.now() - started,
   })
-  if (logError) console.error('usage log failed', logError)
 
   // 5) 응답
-  return json(200, { text: outputText(result) })
+  return json(200, { text })
 })

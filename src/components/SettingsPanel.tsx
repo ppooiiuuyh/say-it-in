@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useKeyStatus } from '../lib/apiKey'
-import { serverMode } from '../lib/backend'
+import { deleteMyData, serverMode } from '../lib/backend'
 import { LEVELS, MODELS, type Settings } from '../lib/settings'
 import { accentsFor, languageOptions, previewLine, resolveAccent } from '../lib/languages'
 import { speak, speechStyle, TTS_ENGINES, VOICES } from '../lib/speech'
@@ -22,6 +22,17 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
   // 입력이 멈추면 키가 통하는지 확인 (모델 목록 조회, 과금 없음)
   const keyStatus = useKeyStatus(serverMode ? '' : draft.apiKey, 600)
   const keyProblem = !serverMode && (keyStatus === 'missing' || keyStatus === 'invalid')
+  const [deleting, setDeleting] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
+  const removeServerData = async () => {
+    if (!confirm('서버에 저장된 내 대화 내용과 사용 기록을 지울까요? 되돌릴 수 없어요.')) return
+    setDeleting('busy')
+    try {
+      await deleteMyData()
+      setDeleting('done')
+    } catch {
+      setDeleting('error')
+    }
+  }
   const [previewing, setPreviewing] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle')
 
   // 지금 고른 목소리·억양·속도로 미리듣기 (같은 조합은 캐시에서 바로 재생)
@@ -192,6 +203,28 @@ export function SettingsPanel({ settings, onSave, onCancel, backLabel = '홈' }:
         />
         내 답에 자동으로 피드백 받기
       </label>
+
+      {serverMode && (
+        <div className="rounded-xl border border-slate-200 p-3 text-sm">
+          <p className="text-slate-500">
+            서비스 개선을 위해 대화 내용이 서버에 180일 동안 저장돼요. 음성은 이 기기에만 남아요.
+          </p>
+          <button
+            onClick={removeServerData}
+            disabled={deleting === 'busy' || deleting === 'done'}
+            className="mt-2 font-semibold text-red-600 disabled:opacity-50"
+          >
+            {
+              {
+                idle: '서버에 저장된 내 기록 지우기',
+                busy: '지우는 중…',
+                done: '✓ 지웠어요',
+                error: '⚠ 지우지 못했어요. 다시 시도',
+              }[deleting]
+            }
+          </button>
+        </div>
+      )}
 
       <div className="flex gap-2">
         <Button
