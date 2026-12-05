@@ -74,6 +74,7 @@ Deno.serve(async (request) => {
 
   // 1) 로그인 사용자 확인
   const token = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!token) return json(401, { error: 'unauthorized' })
   const { data: userData, error: userError } = await admin.auth.getUser(token)
   const user = userData?.user
   if (userError || !user) return json(401, { error: 'unauthorized' })
