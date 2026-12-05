@@ -97,7 +97,9 @@ export const vi: Messages = {
   'briefing.change': 'Đổi {label}',
   'briefing.drawing': 'Đang dựng bối cảnh "{situation}"…',
   'briefing.rewriting': 'Đang viết lại bối cảnh…',
-  'briefing.placeholder': 'Bạn muốn đổi gì? (VD: cho người kia khó tính hơn, đổi địa điểm sang London)',
+  'briefing.placeholder': 'Bạn muốn đổi gì? (VD: đổi vai, cho người kia khó tính hơn, đổi địa điểm sang London)',
+  'briefing.swapRoles': '🔄 Đổi vai',
+  'briefing.swapRequest': 'Đổi vai giữa mình và người kia nhé',
   'briefing.edit': 'Sửa',
   'briefing.start': 'Bắt đầu với bối cảnh này',
 

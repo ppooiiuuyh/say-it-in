@@ -102,7 +102,10 @@ export const es: Messages = {
   'briefing.change': 'Cambiar {label}',
   'briefing.drawing': 'Preparando la escena de «{situation}»…',
   'briefing.rewriting': 'Reescribiendo la escena…',
-  'briefing.placeholder': '¿Quieres cambiar algo? (p. ej.: que la otra persona sea más borde, que pase en Londres)',
+  'briefing.placeholder':
+    '¿Quieres cambiar algo? (p. ej.: cambiar los papeles, que la otra persona sea más borde, que pase en Londres)',
+  'briefing.swapRoles': '🔄 Cambiar papeles',
+  'briefing.swapRequest': 'Cambiemos los papeles',
   'briefing.edit': 'Cambiar',
   'briefing.start': 'Empezar con esta escena',
 

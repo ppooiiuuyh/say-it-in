@@ -68,6 +68,8 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
           ? `Create a NEW scene for the same situation that is clearly different from the current scene ` +
             `(different place details, characters, or twist), while still honoring every learner request in the thread. `
           : `If the learner asked for changes in the thread, revise the current scene to reflect all of them. `) +
+        `If the learner asks to swap roles, exchange myRole and partnerRole, rewrite the description from the learner's new role, ` +
+        `and give a goal that fits that new role. ` +
         (s.scene
           ? `Change tone (${TONE_IDS.join(', ')}) or vocabLevel (${VOCAB_IDS.join(', ')}) ` +
             `only if the learner asks for it or the revised scene clearly requires it; otherwise keep the current values. `

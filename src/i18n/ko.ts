@@ -105,7 +105,9 @@ export const ko = {
   'briefing.change': '{label} 바꾸기',
   'briefing.drawing': '「{situation}」 장면을 그리는 중…',
   'briefing.rewriting': '상황을 다시 쓰는 중…',
-  'briefing.placeholder': '바꾸고 싶은 점을 말해 보세요 (예: 상대를 좀 더 까칠하게, 장소는 런던으로)',
+  'briefing.placeholder': '바꾸고 싶은 점을 말해 보세요 (예: 역할 바꾸기, 상대를 좀 더 까칠하게, 장소는 런던으로)',
+  'briefing.swapRoles': '🔄 역할 바꾸기',
+  'briefing.swapRequest': '내 역할과 상대 역할을 바꿔줘',
   'briefing.edit': '수정',
   'briefing.start': '이 상황으로 대화 시작',
 

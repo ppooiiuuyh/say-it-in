@@ -98,7 +98,9 @@ export const en: Messages = {
   'briefing.change': 'Change {label}',
   'briefing.drawing': 'Setting the scene for “{situation}”…',
   'briefing.rewriting': 'Rewriting the scene…',
-  'briefing.placeholder': 'Want something different? (e.g. make them a bit grumpier, set it in London)',
+  'briefing.placeholder': 'Want something different? (e.g. swap roles, make them a bit grumpier, set it in London)',
+  'briefing.swapRoles': '🔄 Swap roles',
+  'briefing.swapRequest': "Let's swap roles",
   'briefing.edit': 'Update',
   'briefing.start': 'Start this chat',
 

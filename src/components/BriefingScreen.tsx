@@ -53,12 +53,13 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
     generate(initial, [])
   }, [initial]) // eslint-disable-line react-hooks/exhaustive-deps -- 최초 1회만 생성
 
-  const requestChange = () => {
-    const text = input.trim()
+  const requestChange = (raw: string = input) => {
+    const text = raw.trim()
     if (!text || busy) return
     const nextThread: SideMessage[] = [...thread, { role: 'user', content: text }]
     setThread(nextThread)
-    setInput('')
+    // 팁 버튼으로 보낸 경우에는 적어 두던 입력을 지우지 않는다
+    if (raw === input) setInput('')
     generate(session, nextThread)
   }
 
@@ -147,6 +148,18 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
       </main>
 
       <footer className="space-y-2 border-t border-slate-100 px-4 py-3">
+        {/* 자주 쓰는 수정 요청 팁 */}
+        {scene && (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              onClick={() => requestChange(t('briefing.swapRequest'))}
+              disabled={busy}
+              className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 hover:border-brand-500 disabled:opacity-40"
+            >
+              {t('briefing.swapRoles')}
+            </button>
+          </div>
+        )}
         <div className="flex gap-2">
           <input
             value={input}
@@ -161,7 +174,7 @@ export function BriefingScreen({ settings, session: initial, onStart, onBack }: 
             className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-brand-500"
           />
           <button
-            onClick={requestChange}
+            onClick={() => requestChange()}
             disabled={busy || !input.trim()}
             className="rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40"
           >

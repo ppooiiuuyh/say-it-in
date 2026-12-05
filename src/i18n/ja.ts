@@ -97,7 +97,9 @@ export const ja: Messages = {
   'briefing.change': '{label}を変更',
   'briefing.drawing': '「{situation}」のシーンを作成中…',
   'briefing.rewriting': 'シーンを書き直し中…',
-  'briefing.placeholder': '変えたい点を書いてください（例：相手をもう少し無愛想に、場所はロンドンに）',
+  'briefing.placeholder': '変えたい点を書いてください（例：役を交代、相手をもう少し無愛想に、場所はロンドンに）',
+  'briefing.swapRoles': '🔄 役を交代',
+  'briefing.swapRequest': '自分と相手の役を入れ替えて',
   'briefing.edit': '修正',
   'briefing.start': 'この場面で会話を始める',
 

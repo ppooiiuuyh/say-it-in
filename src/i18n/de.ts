@@ -101,7 +101,9 @@ export const de: Messages = {
   'briefing.change': '{label} ändern',
   'briefing.drawing': 'Szene für „{situation}“ wird aufgebaut…',
   'briefing.rewriting': 'Szene wird umgeschrieben…',
-  'briefing.placeholder': 'Was soll anders sein? (z. B. Gegenüber etwas mürrischer, Ort: London)',
+  'briefing.placeholder': 'Was soll anders sein? (z. B. Rollen tauschen, Gegenüber etwas mürrischer, Ort: London)',
+  'briefing.swapRoles': '🔄 Rollen tauschen',
+  'briefing.swapRequest': 'Lass uns die Rollen tauschen',
   'briefing.edit': 'Ändern',
   'briefing.start': 'Mit dieser Szene starten',
 

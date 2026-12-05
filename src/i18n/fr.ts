@@ -101,7 +101,10 @@ export const fr: Messages = {
   'briefing.change': 'Changer : {label}',
   'briefing.drawing': 'Mise en place de la scène « {situation} »…',
   'briefing.rewriting': 'Réécriture de la scène…',
-  'briefing.placeholder': 'Une modification ? (ex. : un interlocuteur plus grincheux, la scène à Londres)',
+  'briefing.placeholder':
+    'Une modification ? (ex. : inverser les rôles, un interlocuteur plus grincheux, la scène à Londres)',
+  'briefing.swapRoles': '🔄 Inverser les rôles',
+  'briefing.swapRequest': 'Inversons les rôles',
   'briefing.edit': 'Modifier',
   'briefing.start': 'Commencer avec cette scène',
 

@@ -96,7 +96,9 @@ export const zh: Messages = {
   'briefing.change': '更改{label}',
   'briefing.drawing': '正在设定“{situation}”的场景…',
   'briefing.rewriting': '正在重写场景…',
-  'briefing.placeholder': '说说想改哪里（例如：让对方更冷淡一点，地点改在伦敦）',
+  'briefing.placeholder': '说说想改哪里（例如：互换角色，让对方更冷淡一点，地点改在伦敦）',
+  'briefing.swapRoles': '🔄 互换角色',
+  'briefing.swapRequest': '把我和对方的角色换一下',
   'briefing.edit': '修改',
   'briefing.start': '用这个场景开始对话',
 
