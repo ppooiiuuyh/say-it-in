@@ -73,7 +73,7 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
           ? `Avoid the most obvious, cliché take on this situation (the first idea anyone would think of), ` +
             `but keep it believable: something real people would genuinely run into or argue about, specific and fun to talk through, ` +
             `never random or absurd for its own sake. ` +
-            `If the situation is a chat, debate, or small talk between friends, the topic is exactly this silly or daydream-like question (keep it wholesome and safe in any culture: no crime, violence, death, ghosts or the supernatural, religion, politics, alcohol, gambling, dating or romance, bodies or gender, or making fun of real people): ` +
+            `If the situation is a chat, debate, or small talk between friends, the topic is exactly this silly or daydream-like question (keep it wholesome and safe in any culture: no crime, violence, death, ghosts or the supernatural, religion, politics, alcohol, gambling, dating or romance, bodies or gender, sexuality or LGBTQ themes, diets or veganism (e.g. eating plants or animals),  or making fun of real people): ` +
             `"${pick(TOPIC_IDEAS)}" (translate it naturally; if you add a food, pick one with no religious or cultural taboo, e.g. no pork, beef, or alcohol). ` +
             `Keep the setting plain (friends hanging out) with no extra twists, and have the friend ask or claim it in one ` +
             `short, instantly understandable line in the description, then take a strong, funny stance on it. ` +
@@ -186,7 +186,7 @@ const TOPIC_IDEAS = [
   'Would you rather have fingers as long as your legs or legs as short as your fingers?',
   'If you could shrink and live inside a snow globe (a glass ball with a tiny snowy town), what would you put in it?',
   'What would you name your band if you started one tomorrow?',
-  'Would you rather sneeze glitter or hiccup bubbles?',
+  'Would you rather sneeze confetti or hiccup bubbles?',
   'If you could only keep one app on your phone, which one?',
   'How long could you survive in the wild with just the stuff in your pockets right now?',
   'Which cartoon character would be the worst roommate?',
@@ -217,7 +217,7 @@ const TOPIC_IDEAS = [
   'If your life had a soundtrack, what song plays when you walk into a room?',
   'If you met your 80-year-old self, what would you ask first?',
   'If the moon disappeared tonight, what would you miss most?',
-  'If you could hear what plants think, would you still eat salad?',
+  'If you could hear what clouds are thinking, what would they be talking about?',
   'If there is a parallel universe, what is the other you doing right now?',
   'If you could live in a world from a book or movie, but only as a background extra, which one?',
   'If memories could be sold, which one would you never sell?',
