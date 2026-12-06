@@ -73,7 +73,7 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
           ? `Avoid the most obvious, cliché take on this situation (the first idea anyone would think of), ` +
             `but keep it believable: something real people would genuinely run into or argue about, specific and fun to talk through, ` +
             `never random or absurd for its own sake. ` +
-            `If the situation is a chat, debate, or small talk between friends, the topic is exactly this silly or daydream-like question: ` +
+            `If the situation is a chat, debate, or small talk between friends, the topic is exactly this silly or daydream-like question (keep it wholesome: no crime, violence, death, or making fun of real people): ` +
             `"${pick(TOPIC_IDEAS)}" (translate it naturally; you may swap in local details, e.g. a local food). ` +
             `Keep the setting plain (friends hanging out) with no extra twists, and have the friend ask or claim it in one ` +
             `short, instantly understandable line in the description, then take a strong, funny stance on it. ` +
@@ -168,33 +168,33 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
 /** 새 장면을 뽑을 때마다 다른 쪽으로 가도록 주는 방향. 억지 소재가 아니라 실제로 있을 법한 것만 */
 // 수다·논쟁형 상황: 친구끼리 실제로 진지하게 붙는 흔한 논쟁 유형
 const TOPIC_IDEAS = [
-  'If a zombie outbreak started right now, which of us would die first?',
-  'Would you rather fight 100 chicken-sized horses or one horse-sized chicken?',
+  'If a zombie movie started right now, which of us would be the one who trips while running?',
+  'Would you rather have 100 chicken-sized horses or one horse-sized chicken as pets?',
   'If you went back to being 8 years old with all your memories, what would you do first?',
   'If animals could talk, which one would be the rudest?',
-  'Could you beat a goose in a fight? Be honest.',
+  'Could you win a staring contest with a goose? Be honest.',
   'If you had to eat only one food for the rest of your life, what would it be?',
   'Would you rather always have to sing instead of talk, or dance everywhere you walk?',
   'What is the most useless superpower you would still want?',
   'If your pet could talk for one minute, what would it say about you?',
   'Is cereal a soup?',
   'Would you rather have fingers as long as your legs or legs as short as your fingers?',
-  'If you were a ghost, who would you haunt first and how?',
+  'If you were a friendly ghost, where would you hang out all day?',
   'What would you name your band if you started one tomorrow?',
   'Would you rather sweat cheese or cry milk?',
   'If you could only keep one app on your phone, which one?',
   'How long could you survive in the wild with just the stuff in your pockets right now?',
   'Which cartoon character would be the worst roommate?',
-  'If you woke up as the opposite gender for a day, what is the first thing you would do?',
-  'Would you rather know when you will die or how you will die?',
-  'If the two of us robbed a bank, how fast would we get caught?',
+  'If you woke up 10 centimeters tall for a day, what is the first thing you would do?',
+  'Would you rather know every language or be able to talk to animals?',
+  'If the two of us opened a tiny restaurant, what would be on the menu?',
   'What is the dumbest way you could win a million dollars?',
   'Would you rather be a giant hamster or a tiny elephant?',
   'If you could ban one food from the world forever, what goes?',
-  'Who would win: a bear with a knife or a shark with a gun?',
-  'If you were a villain in a movie, what would your evil plan be?',
+  'Who would win a cooking contest: a bear or a raccoon?',
+  'If you were a sidekick in a movie, what would your useless special skill be?',
   'Would you rather never use the internet again or never eat your favorite food again?',
-  'What is the most embarrassing thing you would do if nobody could ever find out?',
+  'What silly thing would you do if you were invisible for one hour?',
   'If you had to be stuck in a video game world forever, which game?',
   'Is a hot dog a sandwich?',
   'Which of our friends would survive the longest on a desert island?',
