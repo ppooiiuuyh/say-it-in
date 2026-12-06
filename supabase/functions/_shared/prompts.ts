@@ -73,8 +73,10 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
           ? `Avoid the most obvious, cliché take on this situation (the first idea anyone would think of), ` +
             `but keep it believable: something real people would genuinely run into or argue about, specific and fun to talk through, ` +
             `never random or absurd for its own sake. ` +
-            `If the situation is a chat, debate, or small talk, build the topic from this idea, as the kind of ` +
-            `pointless-but-heated argument friends really have: ${pick(TOPIC_IDEAS)}. ` +
+            `If the situation is a chat, debate, or small talk between friends, the topic is exactly this silly or daydream-like question: ` +
+            `"${pick(TOPIC_IDEAS)}" (translate it naturally; you may swap in local details, e.g. a local food). ` +
+            `Keep the setting plain (friends hanging out) with no extra twists, and have the friend ask or claim it in one ` +
+            `short, instantly understandable line in the description, then take a strong, funny stance on it. ` +
             `Otherwise, use this angle for the scene: ${pick(SCENE_ANGLES)}. `
           : '') +
         `If the learner asks to swap roles, exchange myRole and partnerRole, rewrite the description from the learner's new role, ` +
@@ -166,22 +168,49 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
 /** 새 장면을 뽑을 때마다 다른 쪽으로 가도록 주는 방향. 억지 소재가 아니라 실제로 있을 법한 것만 */
 // 수다·논쟁형 상황: 친구끼리 실제로 진지하게 붙는 흔한 논쟁 유형
 const TOPIC_IDEAS = [
-  "a 'would you rather' with a real trade-off (e.g. a billion won but no ramyeon for life)",
-  'how many people it would take to beat an animal bare-handed (e.g. one gorilla)',
-  'whether something counts as something else (e.g. is a hot dog a sandwich, is cereal a soup)',
-  'where to hide and what to grab in a zombie outbreak',
-  'a famous food rivalry (e.g. jjajangmyeon vs jjamppong, pour vs dip sauce for sweet and sour pork)',
-  'which superpower is actually the most useful in daily life',
-  'what you would do first with a lottery jackpot',
-  'which era you would time-travel to if you could never come back',
-  'the three things to bring to a desert island',
-  'whether you could survive a week living like it was 1995 with no smartphone',
-  'who is the greatest of all time in a sport, game, or music genre',
-  'the right way to do something everyone does differently (e.g. toilet paper over or under)',
-  'which fictional world would be the best to actually live in',
-  'whether you would rather fight one horse-sized duck or a hundred duck-sized horses',
-  'what job you could do best if you had to switch careers tomorrow',
-  'which animal would be the best (or worst) as a roommate',
+  'If a zombie outbreak started right now, which of us would die first?',
+  'Would you rather fight 100 chicken-sized horses or one horse-sized chicken?',
+  'If you went back to being 8 years old with all your memories, what would you do first?',
+  'If animals could talk, which one would be the rudest?',
+  'Could you beat a goose in a fight? Be honest.',
+  'If you had to eat only one food for the rest of your life, what would it be?',
+  'Would you rather always have to sing instead of talk, or dance everywhere you walk?',
+  'What is the most useless superpower you would still want?',
+  'If your pet could talk for one minute, what would it say about you?',
+  'Is cereal a soup?',
+  'Would you rather have fingers as long as your legs or legs as short as your fingers?',
+  'If you were a ghost, who would you haunt first and how?',
+  'What would you name your band if you started one tomorrow?',
+  'Would you rather sweat cheese or cry milk?',
+  'If you could only keep one app on your phone, which one?',
+  'How long could you survive in the wild with just the stuff in your pockets right now?',
+  'Which cartoon character would be the worst roommate?',
+  'If you woke up as the opposite gender for a day, what is the first thing you would do?',
+  'Would you rather know when you will die or how you will die?',
+  'If the two of us robbed a bank, how fast would we get caught?',
+  'What is the dumbest way you could win a million dollars?',
+  'Would you rather be a giant hamster or a tiny elephant?',
+  'If you could ban one food from the world forever, what goes?',
+  'Who would win: a bear with a knife or a shark with a gun?',
+  'If you were a villain in a movie, what would your evil plan be?',
+  'Would you rather never use the internet again or never eat your favorite food again?',
+  'What is the most embarrassing thing you would do if nobody could ever find out?',
+  'If you had to be stuck in a video game world forever, which game?',
+  'Is a hot dog a sandwich?',
+  'Which of our friends would survive the longest on a desert island?',
+  // 망상형 (INFP 감성)
+  'If you lived one day as a cat, what would you do?',
+  'If our lives were a movie, how many minutes in are we right now?',
+  'What if dreams are the real world and this is the dream?',
+  'If you could live inside any painting, which one and what would you do there?',
+  'If your life had a soundtrack, what song plays when you walk into a room?',
+  'If you met your 80-year-old self, what would you ask first?',
+  'If the moon disappeared tonight, what would you miss most?',
+  'If you could hear what plants think, would you still eat salad?',
+  'If there is a parallel universe, what is the other you doing right now?',
+  'If you could live in a world from a book or movie, but only as a background extra, which one?',
+  'If memories could be sold, which one would you never sell?',
+  'If you were a season, which one and why?',
 ]
 // 그 밖의 상황: 장면에 생기는 일
 const SCENE_ANGLES = [
