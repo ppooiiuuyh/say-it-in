@@ -86,6 +86,9 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
             `only if the learner asks for it or the revised scene clearly requires it; otherwise keep the current values. `
           : `Choose the tone (${TONE_IDS.join(', ')}) and vocabLevel (${VOCAB_IDS.join(', ')}) ` +
             `that best fit this situation and the learner's level. `) +
+        `description, myRole, partnerRole, goal, and reply are app text addressed to the learner: always write them in a ` +
+        `consistent polite, friendly register (in Korean, 해요체 with "당신" or no pronoun; never 반말), whatever the scene's tone. ` +
+        `The tone applies only to the role-play dialogue itself, including any line the partner says in quotes inside the description. ` +
         `reply: one short sentence in ${p.nativeLanguage} saying what you changed ` +
         `(for a new scene, what is different; empty string if there were no requests). ` +
         `Format: {"scene":{"description":"...","myRole":"...","partnerRole":"...","goal":"..."},"tone":"...","vocabLevel":"...","reply":"..."}`
