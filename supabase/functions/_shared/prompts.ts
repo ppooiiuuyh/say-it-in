@@ -179,7 +179,7 @@ const TOPIC_IDEAS = [
   'If your pet could talk for one minute, what would it say about you?',
   'Is cereal a soup?',
   'Would you rather have fingers as long as your legs or legs as short as your fingers?',
-  'If you could shrink and live inside a snow globe, what would you put in it?',
+  'If you could shrink and live inside a snow globe (a glass ball with a tiny snowy town), what would you put in it?',
   'What would you name your band if you started one tomorrow?',
   'Would you rather sneeze glitter or hiccup bubbles?',
   'If you could only keep one app on your phone, which one?',
