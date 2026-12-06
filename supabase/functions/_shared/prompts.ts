@@ -73,8 +73,11 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
           ? `Avoid the most obvious, cliché take on this situation (the first idea anyone would think of), ` +
             `but keep it believable: something real people would genuinely run into or argue about, specific and fun to talk through, ` +
             `never random or absurd for its own sake. ` +
-            `If the situation is a chat, debate, or small talk between friends, the topic is exactly this silly or daydream-like question (keep it wholesome and safe in any culture: no crime, violence, death, ghosts or the supernatural, religion, politics, alcohol, gambling, dating or romance, bodies or gender, sexuality or LGBTQ themes, diets or veganism (e.g. eating plants or animals),  or making fun of real people): ` +
-            `"${pick(TOPIC_IDEAS)}" (translate it naturally; if you add a food, pick one with no religious or cultural taboo, e.g. no pork, beef, or alcohol). ` +
+            `If the situation is a chat, debate, or small talk between friends, ${topicInstruction()} ` +
+            `Keep it wholesome and safe in any culture: no crime, violence, death, ghosts or the supernatural, religion, politics, ` +
+            `alcohol, gambling, dating or romance, bodies or gender, sexuality or LGBTQ themes, diets or veganism ` +
+            `(e.g. eating plants or animals), or making fun of real people. If you add a food, pick one with no religious or ` +
+            `cultural taboo (e.g. no pork, beef, or alcohol). ` +
             `Keep the setting plain (friends hanging out) with no extra twists, and have the friend ask or claim it in one ` +
             `short, instantly understandable line in the description, then take a strong, funny stance on it. ` +
             `Otherwise, use this angle for the scene: ${pick(SCENE_ANGLES)}. `
@@ -236,3 +239,14 @@ const SCENE_ANGLES = [
 ]
 
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)]
+
+/** 절반은 목록에서 그대로, 절반은 목록 몇 개를 예시로 주고 같은 결의 새 질문을 만들게 한다 (같은 주제가 자주 반복되지 않게) */
+function topicInstruction() {
+  if (Math.random() < 0.5)
+    return `the topic is exactly this silly or daydream-like question (translate it naturally): "${pick(TOPIC_IDEAS)}".`
+  const examples = [...TOPIC_IDEAS].sort(() => Math.random() - 0.5).slice(0, 4)
+  return (
+    `invent a brand-new silly or daydream-like question in the same spirit as these examples, but not one of them ` +
+    `(short, instantly understandable, the kind friends actually toss around): ${examples.map((e) => `"${e}"`).join(' ')}.`
+  )
+}
