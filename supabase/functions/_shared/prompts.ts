@@ -73,8 +73,8 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
           ? `Avoid the most obvious, cliché take on this situation (the first idea anyone would think of), ` +
             `but keep it believable: something real people would genuinely run into or argue about, specific and fun to talk through, ` +
             `never random or absurd for its own sake. ` +
-            `If the situation is a chat, debate, or small talk between friends, the topic is exactly this silly or daydream-like question (keep it wholesome: no crime, violence, death, or making fun of real people): ` +
-            `"${pick(TOPIC_IDEAS)}" (translate it naturally; you may swap in local details, e.g. a local food). ` +
+            `If the situation is a chat, debate, or small talk between friends, the topic is exactly this silly or daydream-like question (keep it wholesome and safe in any culture: no crime, violence, death, ghosts or the supernatural, religion, politics, alcohol, gambling, dating or romance, bodies or gender, or making fun of real people): ` +
+            `"${pick(TOPIC_IDEAS)}" (translate it naturally; if you add a food, pick one with no religious or cultural taboo, e.g. no pork, beef, or alcohol). ` +
             `Keep the setting plain (friends hanging out) with no extra twists, and have the friend ask or claim it in one ` +
             `short, instantly understandable line in the description, then take a strong, funny stance on it. ` +
             `Otherwise, use this angle for the scene: ${pick(SCENE_ANGLES)}. `
@@ -168,7 +168,7 @@ export function buildPrompt(req: AiRequest): { instructions: string; input: stri
 /** 새 장면을 뽑을 때마다 다른 쪽으로 가도록 주는 방향. 억지 소재가 아니라 실제로 있을 법한 것만 */
 // 수다·논쟁형 상황: 친구끼리 실제로 진지하게 붙는 흔한 논쟁 유형
 const TOPIC_IDEAS = [
-  'If a zombie movie started right now, which of us would be the one who trips while running?',
+  'If we were in a disaster movie, which of us would be the one who trips while running?',
   'Would you rather have 100 chicken-sized horses or one horse-sized chicken as pets?',
   'If you went back to being 8 years old with all your memories, what would you do first?',
   'If animals could talk, which one would be the rudest?',
@@ -179,9 +179,9 @@ const TOPIC_IDEAS = [
   'If your pet could talk for one minute, what would it say about you?',
   'Is cereal a soup?',
   'Would you rather have fingers as long as your legs or legs as short as your fingers?',
-  'If you were a friendly ghost, where would you hang out all day?',
+  'If you could shrink and live inside a snow globe, what would you put in it?',
   'What would you name your band if you started one tomorrow?',
-  'Would you rather sweat cheese or cry milk?',
+  'Would you rather sneeze glitter or hiccup bubbles?',
   'If you could only keep one app on your phone, which one?',
   'How long could you survive in the wild with just the stuff in your pockets right now?',
   'Which cartoon character would be the worst roommate?',
@@ -190,7 +190,7 @@ const TOPIC_IDEAS = [
   'If the two of us opened a tiny restaurant, what would be on the menu?',
   'What is the dumbest way you could win a million dollars?',
   'Would you rather be a giant hamster or a tiny elephant?',
-  'If you could ban one food from the world forever, what goes?',
+  'If you could ban one annoying sound from the world forever, what goes?',
   'Who would win a cooking contest: a bear or a raccoon?',
   'If you were a sidekick in a movie, what would your useless special skill be?',
   'Would you rather never use the internet again or never eat your favorite food again?',
