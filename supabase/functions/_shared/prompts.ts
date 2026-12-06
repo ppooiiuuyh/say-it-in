@@ -202,6 +202,12 @@ const TOPIC_IDEAS = [
   'What silly thing would you do if you were invisible for one hour?',
   'If you had to be stuck in a video game world forever, which game?',
   'Is a hot dog a sandwich?',
+  'Is a taco a sandwich?',
+  'Is a pancake a kind of bread or a kind of cake?',
+  'Is water wet?',
+  'Is a tomato a fruit or a vegetable when it is on a pizza?',
+  'Does a straw have one hole or two?',
+  'Is a strawberry still a strawberry if you blend it into a smoothie?',
   'Which of our friends would survive the longest on a desert island?',
   // 망상형 (INFP 감성)
   'If you lived one day as a cat, what would you do?',
